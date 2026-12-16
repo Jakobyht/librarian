@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Librarian · Search original sources</title>
+<meta name="description" content="Find papers, public data and government publications. See each source’s fit and limitations, then open the original.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="book.svg"><link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="search.css">
+<script defer src="catalog.js"></script><script defer src="trial.js"></script><script defer src="challenge.js"></script><script defer src="desk.js"></script></head>
+<body class="home">
+<header><div class="wrap bar">
+<a class="brand" href="./"><img src="book.svg" width="38" height="38" alt="">Librarian</a>
+<div class="spacer"></div><button class="subtle" id="method">How ranking works</button>
+<button class="subtle" id="history">Past tests</button><button class="outline" id="newTest">Test a claim</button>
+</div></header>
+<main class="wrap">
+<section class="top">
+<div id="intro"><img src="book.svg" width="88" height="80" alt=""><h1>Librarian</h1><p>Search papers, government publications and public data.</p></div>
+<form id="search" role="search"><div class="input"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Search terms" type="search" id="q" maxlength="220" required autocomplete="off" placeholder="Ask a question or enter keywords" autofocus></div><button id="submit" class="solid">Search</button></form>
+<div id="examples"><span>Try</span><button>Urban heat islands</button><button>Sleep and memory</button><button>Solar energy storage</button></div>
+<div class="settings"><details id="setup"><summary>Search settings</summary><div id="providers"></div><p>Searches go directly to the catalogs you select. Each can return up to 12 records per query. Your research notes stay in this browser.</p></details><span id="scope"></span></div>
+<div role="status" id="notice"></div><div id="storageWarning" role="alert"></div><div id="testSummary"></div>
+</section>
+<div class="desk">
+<section class="shelf">
+<div class="between"><h2 id="heading"></h2><div class="tools"><button id="ask" class="subtle">Notebook</button><button class="subtle" id="export">Export review</button></div></div>
+<div class="filters" id="filters"></div><div id="rows"></div>
+</section>
+<aside id="panel" aria-label="Source details"></aside>
+</div></main>
+<footer><button id="tour">Explore a counterexample</button><a href="https://github.com/Jakobyht/librarian" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+<dialog id="dialog"><form method="dialog"><button class="close outline">Close ×</button></form><div id="modal"></div></dialog>
+</body></html>
