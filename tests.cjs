@@ -23,3 +23,43 @@ test('the query that found a paper does not classify its findings',()=>{
  assert.equal(r.match.terms,'memory');assert.equal(r.finding,undefined)
 });
 test('ignore malformed government links',()=>assert.equal(decodeRow('GOV.UK',{link:'data:abc'}),undefined));
+const engine=require('./engine/search.js');
+const index=require('./engine/index.json');
+const {eligibleRecords}=require('./catalog');
+test('the government badge cannot admit a record with one ambiguous match',()=>{
+ for(const title of ['UK border control','How to use out-of-court resolutions']){
+  const text=title.startsWith('UK')?'Border Force guidance':'The gravity of an offence';
+  assert.equal(eligibleRecords({query:'Gravity Force',items:[{...row,title,text,category:'Government',traces:[]}]}).items.length,0);
+ }
+});
+test('all three reported queries retrieve both original explanations',()=>{
+ for(const q of ['Gravity Force','is gravity force','is gravity a force?']){
+  const local=engine.lookup(index,q);
+  assert.deepEqual(local.trace.query,['gravity','force']);
+  assert(local.trace.visited<index.docs.length);
+  assert(local.rows.some(r=>r.title==='What Is Gravity?'));
+  assert(local.rows.some(r=>r.url.endsWith('#gravitational-force')));
+ }
+});
+test('same algorithm handles other science questions and empty results',()=>{
+ for(const q of ['Why is the sky blue?','What is a black hole?','What causes the seasons?']){
+  assert.equal(engine.lookup(index,q).rows[0].title.toLowerCase(),q.toLowerCase())
+ }
+ for(const q of ['is the','unknownzzxyz','constructor __proto__'])assert.equal(engine.lookup(index,q).rows.length,0)
+});
+test('BM25 uses frequency, rarity, and length',()=>{
+ const docs=['rare rare common','rare common other','common other common'].map((s,i)=>({url:'https://example.org/'+i,paragraphs:[s],title:'Common'}));
+ const x=engine.lookup(engine.build(docs,'test'),'rare common');
+ assert(x.trace.lists[0].weight>x.trace.lists[1].weight);assert.equal(x.rows[0].indexed.id,0);
+ assert.equal(x.rows.length,2)
+});
+test('counterevidence remains eligible via its own query',()=>{
+ const sample={...row,title:'Surface cooling',text:'Surface cooling',traces:[{route:'Challenge',rank:1}]};
+ assert.equal(rankRecords({query:'urban warming',counter:'surface cooling',items:[sample]}).length,1)
+});
+test('the trace distinguishes intersection, eligibility and duplicate sections',()=>{
+ const x=engine.lookup(index,'Is gravity a force?');
+ assert.equal(x.trace.allTerms,x.trace.lists.reduce((n,r)=>n+r.count,0)-x.trace.visited);
+ assert(x.trace.eligible<=x.trace.allTerms);
+ assert.equal(new Set(x.rows.map(r=>r.url.split('#')[0])).size,x.rows.length)
+})

@@ -12,14 +12,28 @@ function save(){
  try{localStorage.setItem(storageKey,JSON.stringify(book))}catch{offline=true}
  if(offline)storageWarning();
 }
-const context=()=>data.plan?"test:"+data.plan.id:JSON.stringify([live?'live':'example',data.query,data.sources.map(s=>s.provider)]);
+const context=()=>data.plan?"test:"+data.plan.id:JSON.stringify([live?'live':'example',data.query,data.scopeProviders||data.sources.map(s=>s.provider)]);
 const project=()=>book[context()]??={notes:{},question:'',answer:''};
 const entry=r=>project().notes[r.revision]??={decision:'Unreviewed',group:'',reason:'',fit:'Unrated',reading:'Unrated',claim:data.plan?.claim||'',checks:[]};
 const count=(rows,pred)=>rows.filter(pred).length;
 const flag=r=>r.retracted||r.pulled;
 const badging=r=>`<span class="badge ${r.category==='Academic'?'':r.category==='Government'?'gov':'data'}">${esc(r.category==='Academic'?'Academic index':r.category)}</span>`;
-function load(d,isLive){
- live=isLive;data=d;filter='All';
+function explainLookup(){
+ const traces=data.sources.filter(s=>s.trace&&s.trace.allTerms!==undefined);
+ $('trace').hidden=!traces.length;
+ $('traceBody').innerHTML=traces.map(({trace:x,query})=>`
+ <p><b>${esc(query)}</b> · ${x.N} indexed science pages and sections, collected ${esc(x.date)}.</p>
+ <p>Each word points to a list of document IDs. The same number in two lists means both terms appear in that document. We combine common word forms before lookup.</p>
+ <div class="postings">${x.lists.map(l=>`<div><b>${esc(l.word)}</b> · ${l.count} matches<br><code>${l.ids.join(' · ')||'No IDs'}${l.count>l.ids.length?' …':''}</code></div>`).join('')}</div>
+ <p>${x.visited} documents contained at least one term. ${x.allTerms} contained every term. ${x.eligible} passed the coverage and title checks. Each page contributes at most one section per search. Local lookup took ${x.ms} ms on this device, excluding index download, rendering and external searches.</p>`).join('')+
+ `<p>Across all selected sources, ${data.screened||0} distinct records failed the relevance check. <button id="rankingHelp" class="subtle">How ranking works</button></p>`;
+ $('rankingHelp').onclick=$('method').onclick
+}
+function load(d,isLive,append=false){
+ const preserve=append&&active;
+ live=isLive;data=d;if(!append)filter='All';
+ if(append){items=rankRecords(d);active=preserve?items.find(r=>r.id===preserve.id):null;updateStatus();render();explainLookup();return}
+ $('trace').open=false;explainLookup();
  document.body.classList.remove('home','reading');
  items=rankRecords(d);active=null;updateStatus();render();detail();
  window.scrollTo(0,0)
@@ -38,7 +52,7 @@ function render(){
  const n=entry(r),m=r.match;
  const snip=r.text? r.text.split(' ').slice(0,24).join(' '):'';
  return `<article class="result ${active===r?'selected':''}" data-id="${r.id}">
- <div class="meta">${badging(r)} <span>${esc(r.issuer)}</span> · ${esc(r.date?.slice(0,4)||'Undated')}</div>
+ <div class="meta">${badging(r)} <span>${esc(r.issuer)}</span> · ${esc(r.indexed?'Science explainer':r.date?.slice(0,4)||'Undated')}</div>
  <h3>${link(r.url,r.title)}</h3>
  ${r.author?`<div class="byline">${esc(r.author)}</div>`:''}
  ${data.plan?`<div class="sourceRoute">${esc([...new Set(r.traces.map(t=>t.route))].join(' + '))} search · ${esc(n.assessment?.finding||'Unassessed')}</div>`:''}
@@ -46,9 +60,9 @@ function render(){
  <div class="fit"><strong class="${m.confidence}">${m.confidence==='Flagged'?'Flagged':m.confidence+' fit'}</strong> <span>Source confidence · ${m.sourceConfidence}</span><span>${m.n} of ${m.all} terms · ${esc(r.level)}</span></div>
  <p class="limits"><b>Limits</b> ${esc(m.limits.join(' '))}</p>
  <div class="resultTools"><button data-read="true">${data.plan?'Assess source':'Inspect source'}</button><button data-keep="true" aria-pressed="${n.decision==='Keep'}">${n.decision==='Keep'?'Kept ✓':'Keep'}</button>
- <details><summary>Why this rank?</summary><p>${m.relevance}/75 for term coverage, ${m.context}/25 for available context. ${m.penalty?'Preprint adjustment −6. ':''}${flag(r)?'Withdrawal flag overrides the score.':''} ${m.title} terms in the title. ${esc(m.hit.join(', '))}${data.plan?' · Best matching search “'+esc(m.terms)+'”':''}</p></details></div>
+ <details><summary>Why this rank?</summary><p>${m.relevance} points for term coverage, ${m.context} for context, ${m.specificity} for a focused title.${r.indexed?` Indexed document ${r.indexed.id} · BM25 plus title weight ${r.indexed.score} (${m.retrieval} points), explanation bonus ${m.explanation}.`:''} ${m.penalty?'Preprint adjustment −6. ':''}${flag(r)?'Withdrawal flag overrides the score.':''} Final score ${m.score} points. ${m.title} terms in the title. ${esc(m.hit.join(', '))}${data.plan?' · Best matching search “'+esc(m.terms)+'”':''}</p></details></div>
  </article>`
- }).join('')||'<p class="empty">No records here. Try a broader term or another catalog.</p>';
+ }).join('')||'<p class="empty">No close matches here. Try fewer keywords or select another source.</p>';
 }
 $('filters').onclick=e=>{if(e.target.dataset.filter)setFilter(e.target.dataset.filter)};
 function setFilter(f){
@@ -78,17 +92,17 @@ function detail(){
  if(!r){document.body.classList.remove('reading');panel.innerHTML='<h3>No source selected</h3><p>Choose another category or search again.</p>';return}
  const n=entry(r),m=r.match;
  panel.innerHTML=`<button class="subtle" id="back">Close details</button>
- <div class="between">${badging(r)}<span class="fine">${esc(r.provider)} · ${esc(r.date||'Undated')}</span></div>
+ <div class="between">${badging(r)}<span class="fine">${esc(r.provider)} · ${esc(r.indexed?'Indexed '+r.indexed.date:r.date||'Undated')}</span></div>
  <h2>${esc(r.title)}</h2><div class="fine">${esc([r.author||(r.category==='Academic'?'Author unavailable':''),r.issuer,r.country].filter(Boolean).join(' · '))}</div>
  <div class="actions">${link(r.url,'Open original','solid')} ${r.free!==r.url?link(r.free,'Open access'):''}<button class="outline" id="keep">${n.decision==='Keep'?'Kept ✓':'Keep source'}</button></div>
  ${flag(r)?'<div class="warn">Index flags this record as withdrawn or retracted. Review disabled.</div>':''}
  ${data.plan?`<div class="fine">${esc([...new Set(r.traces.map(t=>t.route))].join(' + '))} search · <span id="currentFinding">${esc(n.assessment?.finding||'Awaiting your reading')}</span></div>`:''}
  <div class="eyebrow">${esc(r.level)} · ${esc(r.excerptProvider)}</div>
- ${r.text?`<blockquote>${r.fragment?'[…] ':''}${esc(r.text)}${r.truncated?' […]':''}</blockquote><div class="fine">Catalog wording · ${r.level==='Abstract'?'abstract only':'description only'}${r.category==='Public data'?' · may be translated':''}. Verify against the original before quoting.</div>`:'<div class="note">I don’t know what this work concludes. Only the title and metadata are available here.</div>'}
- <div class="note"><b>${m.n} of ${m.all} search terms visible</b><p>${esc(m.hit.join(', ')||'No literal terms matched')} · ${m.title} in the title.</p>
- ${r.level==='Title only'?'Read the original before judging relevance.':r.category==='Academic'?'Check the study design, sample and uncertainty in the paper. Peer review has not been verified.':r.category==='Government'?'Check the issuing body, scope, effective date and references.':'Check the producer, units, coverage and collection method. The portal may only host the record.'}</div>
+ ${r.text?`<blockquote>${r.fragment?'[…] ':''}${esc(r.text)}${r.truncated?' […]':''}</blockquote><div class="fine">Source wording · ${r.indexed?'indexed page excerpt':r.level==='Abstract'?'abstract only':'description only'}${r.category==='Public data'?' · may be translated':''}. Verify against the original before quoting.</div>`:'<div class="note">I don’t know what this work concludes. Only the title and metadata are available here.</div>'}
+ <div class="note"><b>${m.n} of ${m.all} search terms matched</b><p>${esc(m.hit.join(', ')||'No literal terms matched')} · ${m.title} in the title.</p>
+ ${r.level==='Title only'?'Read the original before judging relevance.':r.indexed?'Read the explanation in context. Some matched terms may appear beyond this excerpt.':r.category==='Academic'?'Check the study design, sample and uncertainty in the paper. Peer review has not been verified.':r.category==='Government'?'Check the issuing body, scope, effective date and references.':'Check the producer, units, coverage and collection method. The portal may only host the record.'}</div>
  ${testReading(r,n)}<details><summary>Provenance &amp; assumptions</summary>
- <p>${r.category==='Academic'?'Classed as academic by bibliographic index. Some indexed pieces may be commentary.':r.category==='Government'?'Government label follows GOV.UK publication. Authorship can differ.':'Classed as public data by catalog. Government authorship is unconfirmed.'}</p>
+ <p>${r.indexed?'Indexed from NASA. The date of the crawl can differ from publication.':r.category==='Academic'?'Classed as academic by bibliographic index. Some indexed pieces may be commentary.':r.category==='Government'?'Government label follows GOV.UK publication. Authorship can differ.':'Classed as public data by catalog. Government authorship is unconfirmed.'}</p>
  <p>Visible words are a proxy for relevance. Nothing here establishes that a finding is true. Text is normalized for spacing and markup.</p>
  ${r.doi?'<p>DOI · '+esc(r.doi)+'</p>':''}
  <p>${r.traces.map(t=>link(t.url,(t.route?t.route+' · ':'')+t.provider+' · rank '+t.rank)).join('<br>')}</p>
@@ -128,12 +142,12 @@ $('method').onclick=()=>{
  const kept=items.filter(r=>entry(r).decision==='Keep'),groups=new Set(kept.map(r=>entry(r).group.trim()).filter(Boolean));
  modal(`<h2>How ranking works</h2>
  <p>Fit describes the match to your query. Source confidence describes how much the catalog lets you verify. Check the original before relying on its conclusions.</p>
- <p><b>Term match · 75 points</b><br>Up to 55 for the share of search terms in the title or excerpt, plus up to 20 for the share in the title. Common question words are ignored. Matching is literal and can miss synonyms or negation.</p>
- <p><b>Available context · 25 points</b><br>12 for an excerpt, 5 for a named outlet or catalog, 4 for a date and 4 for a DOI or government or public data record. Withdrawal flags send a result to the bottom.</p>
- <p><b>Source confidence</b> is unknown with no text, limited with missing context or a preprint label, and at most moderate for catalog records with text, issuer, date and identifiable origin. We subtract 6 points for an explicit preprint label. The catalog cannot establish scientific validity.</p>
- <p><b>High fit</b> requires all terms, 85 points, text, date and outlet. <b>Low</b> applies with no excerpt or less than half the terms. The rest are <b>Moderate</b>. These are rules for finding useful sources, with no calibrated probability of truth.</p>
+ <p><b>Filter before ranking.</b> Short queries of up to three meaningful terms require all of them. Longer ones require 75%, rounded up. Catalog records need a title match or all terms in the available text for a multi-term query. Science pages require a title match as well. This can miss relevant work with different vocabulary.</p>
+ <p><b>Find pages quickly.</b> The science index maps each term to page IDs. BM25 gives more weight to uncommon terms, adjusts for document length and makes each extra repetition matter less. Matching a heading adds weight. We display one section per science page per query.</p>
+ <p><b>Combine results.</b> Up to 55 points for term coverage, 20 for title coverage, 6 for a focused title and 10 for metadata. Indexed science explanations get up to 9 points from the index score plus 18 for short queries or common question forms. A labeled preprint loses 6. Withdrawal flags override ranking.</p>
+ <p><b>Fit and trust.</b> High fit requires every term, at least 84 points, text, an outlet and a date or indexed source. Source confidence is capped at moderate. Both labels describe retrieval signals. Check the original for scientific validity and contrary evidence.</p>
  <p>Claim tests use the better match across the two searches that returned a source. Either search can yield opposing evidence. Citation totals and direction of findings have no weight.</p>
- <p>Each selected catalog can return 12 records per query. Search terms are sent directly to those services. Notes and readings stay in your browser until you export them.</p>
+ <p>Each source can return up to 12 results. The science index runs locally. Each other selected catalog receives the original terms. Notes and readings stay in your browser until you export them.</p>
  ${data.sources.length?`<h3>Coverage</h3>
  <p>${data.sources.reduce((a,s)=>a+s.count,0)} retrieved · ${items.length} distinct records · ${count(items,r=>!!r.text)} with text</p>
  <p>${kept.length} kept · ${groups.size} groups named by you · ${count(kept,r=>!entry(r).group.trim())} kept without a group. Independent studies remain unknown.</p>
@@ -164,10 +178,16 @@ $('search').onsubmit=async e=>{
  if(!query||!providers.length){$('notice').textContent='Enter search terms and select a catalog.';return}
  if(pending)return;
  setPending(true);$('submit').textContent='Searching…';$('notice').textContent='Searching '+providers.length+' catalogs…';
- let done=0;
+ let done=0,preview=false;
  try{
-  const d=await post('/search',{query,providers},()=>{$('notice').textContent=`Checked ${++done} of ${providers.length} catalogs…`});
-  $('setup').open=false;load(d,true);
+  const d=await post('/search',{query,providers},async batch=>{
+   if(batch.s.trace&&batch.rows.length&&providers.length>1){
+    const first={query,scopeProviders:providers,at:batch.s.at,sources:[batch.s],items:await combine([batch])};
+    load(first,true);preview=true;
+   }
+   $('notice').textContent=`Checked ${++done} of ${providers.length} sources…`
+  });
+  $('setup').open=false;load(d,true,preview);
   $('notice').textContent=d.sources.filter(s=>s.error).map(s=>s.provider+' · '+s.error).join('   ');
  }catch{$('notice').textContent='Search could not finish. Please retry.'}
  finally{setPending(false);$('submit').textContent='Search'}
@@ -175,5 +195,6 @@ $('search').onsubmit=async e=>{
 for(const b of $('examples').querySelectorAll('button'))b.onclick=()=>{if(!pending){$('q').value=b.textContent;$('search').requestSubmit()}};
 $('tour').onclick=()=>{if(!pending)openTest({...trial,plan:samplePlan})};
 initTests();
-if(location.hash==='#erbil')openTest({...trial,plan:samplePlan});
+if(location.hash==='#gravity'){$('q').value='Is gravity a force?';$('search').requestSubmit()}
+else if(location.hash==='#erbil')openTest({...trial,plan:samplePlan});
 

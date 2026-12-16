@@ -4,11 +4,37 @@
 
 Librarian is a browser-based search tool for people who want to read and judge the sources themselves. It queries OpenAlex, Crossref, GOV.UK and data.europa.eu. A result links directly to the original and shows available text, matching terms, source confidence and limitations. Use **Inspect source** to record your own assessment.
 
-## How to read the results
+## Try the index
 
-The search returns up to 12 items per selected catalog and query. Matching DOIs or URLs merge, with the original retrieval paths retained. For each query, term coverage in the title or excerpt contributes up to 55 points. Title matches add up to 20. The remaining 25 reflect available text (12), named outlet or catalog (5), date (4), and DOI or public sector catalog record (4). Explicit preprint or posted-content labels cost 6 points. Withdrawal flags take precedence over the entire score.
+[Is gravity a force?](https://librarian.opal-bear-1824.chatgpt.site/#gravity) opens a live search. Select **See how this search worked** to see document IDs, term frequencies across the collection, the overlap and local lookup time. To search only the downloaded index, leave just **Science index** selected under **Search settings**.
 
-**Fit** estimates topical relevance. **Source confidence** measures how much can be checked in the available metadata. It is capped at moderate because this tool cannot assess full study methods. Neither measure is a probability of truth. Literal matching can miss synonyms or misunderstand a negation. An index listing cannot establish peer review. Citations and support for a hypothesis never increase rank.
+There are two retrieval paths. A small independent science index covers NASA Space Place articles and sections of NASA Science’s overview of forces. Four live catalogs extend the range of topics. Neither path uses a language model. The science index can respond while the other services finish. The independent index has a limited scope and is rebuilt manually. It does not cover the whole web.
+
+### Follow one query through the code
+
+1. [crawl.py](engine/crawl.py) checks robots rules, discovers article links on five NASA topic menus and reads a bounded set of public pages. It extracts article text and splits one long overview into sections.
+2. [build.cjs](engine/build.cjs) creates [index.json](engine/index.json) in advance. Each word maps to a list of document IDs, frequencies and title flags. A document stores its link, title, issuer, length and a short excerpt. The temporary full-text input stays outside the release.
+3. [search.js](engine/search.js) normalizes common question words, simple English plurals and a small set of word variants. In this snapshot, gravity occurs in 24 documents and force in 18. Their overlap contains 13. Six pass both the coverage and heading tests. A single page contributes at most one section per query.
+4. For each matching term the local index uses BM25 with k1 = 1.2 and b = 0.75. It adds one extra inverse document frequency for a title match. Rare terms are more informative. Repetition adds diminishing value and document length is accounted for. See [Lucene’s BM25 reference](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/search/similarities/BM25Similarity.html).
+5. [catalog.js](catalog.js) merges exact DOIs or URLs. Queries with up to three meaningful terms require every term. Longer queries require at least 75% rounded up. Catalog results also require a title match or complete coverage for multi-term queries. In paired searches either route can qualify a record. Sources with no qualifying matches can contribute zero results.
+
+### How to read the results
+
+Up to 55 points come from term coverage, 20 from title coverage, 6 from a focused title and 10 from text and provenance metadata. Indexed science explanations can add 9 points from the index score plus 18 for short or question-style queries. Explicit preprint or posted-content labels cost 6 points. Withdrawal flags take precedence. These weights are design choices and can be tested against independently judged examples.
+
+**Fit** estimates topical relevance. **Source confidence** measures how much can be checked in the available metadata. It is capped at moderate. Neither measure is a probability of truth. Word matching can miss synonyms, conflate senses and overlook negation. Requiring several terms trades recall for precision. A source may match a passage outside the displayed excerpt. Confirm the full context before using a finding.
+
+### Rebuild the science index
+
+The bundled index works as delivered. To refresh it, use Python 3 with beautifulsoup4 installed and Node.js 22 or later. Run from the repository root. Check the crawl log before replacing the index, since remote pages and access policies can change.
+
+```sh
+python3 engine/crawl.py ../science-pages.json
+node engine/build.cjs ../science-pages.json
+node --test tests.cjs
+```
+
+The new standalone crawler, index builder and query engine in `engine/` are available under the [MIT license](engine/LICENSE). The license covers these three software files only. Third-party material, including indexed titles and excerpts, retains its original terms. Sources are linked in every record. The existing app, sample records and brand are outside this grant.
 
 ## Test a claim
 

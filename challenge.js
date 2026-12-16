@@ -22,7 +22,8 @@ function openTest(d,restored=false){
  for(const box of $('providers').querySelectorAll('input'))box.checked=d.sources.some(s=>s.provider===box.value);
  $('notice').textContent='';
  $('setup').open=false;
- load(d,!d.plan.demo&&!restored);
+ const visibleData=d.screened===undefined?eligibleRecords(d):d;
+ load(visibleData,!d.plan.demo&&!restored);
  if(d.plan.demo){
   const erbil=items.find(r=>r.doi==='10.1016/j.uclim.2015.09.001');
   if(erbil){active=erbil;render();detail()}

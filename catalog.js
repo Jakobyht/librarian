@@ -1,6 +1,7 @@
 'use strict';
 // Browser-only public metadata adapters. Catalog failures remain visible.
-const providersList=['OpenAlex','Crossref','GOV.UK','data.europa.eu'];
+const Engine=typeof module!=='undefined'?require('./engine/search.js'):SearchEngine;
+const providersList=['Science index','OpenAlex','Crossref','GOV.UK','data.europa.eu'];
 const simple=x=>String(x??'').replace(/<\/?[\w:]+(?:\s[^>]*)?>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
 const translated=x=>typeof x==='string'?x:x?.en||Object.values(x||{})[0]||'';
 function secure(s){
@@ -40,7 +41,16 @@ function decodeRow(p,x){
  r.level=!r.text?'Title only':r.category==='Academic'?'Abstract':'Description';
  return r
 }
+let pendingIndex;
 async function requestRows(provider,query,route){
+ if(provider==='Science index'){
+  const stat={provider,query,route,at:new Date().toISOString(),count:0};
+  try{
+   pendingIndex??=fetch('engine/index.json',{credentials:'omit'}).then(r=>r.json());
+   const {rows,trace}=Engine.lookup(await pendingIndex,query);
+   return {s:{...stat,count:rows.length,trace},rows}
+  }catch{pendingIndex=null;return {s:{...stat,error:'Index unavailable'},rows:[]}}
+ }
  const request=endpoint(provider,query), s={provider,query,request,route,count:0,at:new Date().toISOString()};
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),11500);
  try{
@@ -63,20 +73,22 @@ async function combine(batches){
   const old=records.get(key);
   if(!old){records.set(key,{...r,traces:[trace]});continue}
   old.traces.push(trace);
+  if(r.indexed&&old.indexed)old.indexed.hit=[...new Set([...old.indexed.hit,...r.indexed.hit])];
   if(r.retracted||old.retracted===undefined)old.retracted=r.retracted;
   if(!old.text&&r.text)for(const k of ['text','level','truncated','excerptProvider'])old[k]=r[k];
   if(!old.author&&r.author)old.author=r.author;
  }
- return Promise.all(Array.from(records,async([key,r])=>({...r,id:await hash(key),revision:await hash([key,r.title,r.date,r.issuer,r.author,r.text,r.retracted])})))
+ return Promise.all(Array.from(records,async([key,r])=>({...r,id:await hash(key),revision:await hash([key,r.title,r.date,r.issuer,r.author,r.text,r.retracted,...(r.indexed?[r.indexed.date]:[])])})))
 }
 async function post(path,{query,counter,providers},progress){
  const groups=await Promise.all(providers.map(async p=>{
-  const main=await requestRows(p,query,'Topic');progress?.(main.s);
+  const main=await requestRows(p,query,'Topic');
+  if(progress)await progress(main);
   if(path==='/challenge')return [main,await requestRows(p,counter,'Challenge')];
   return [main]
  }));
  const batches=groups.flat();
- return {query,counter,at:new Date().toISOString(),sources:batches.map(b=>b.s),items:await combine(batches)}
+ return eligibleRecords({query,counter,at:new Date().toISOString(),sources:batches.map(b=>b.s),items:await combine(batches)})
 }
 // Remove only common question scaffolding. Keep negation, numbers and comparisons.
 const omit=new Set('a an the do did does is are was were how what which where who why when can could would should of for to by in on at as and or with it about there i my me der die das ein eine wie was wann ist sind von und oder im den dem'.split(' '));
@@ -85,22 +97,28 @@ function tokens(s){
  const content=raw.filter(t=>!omit.has(t));return [...new Set(content.length?content:raw)]
 }
 function rate(r,q){
- const terms=tokens(q),title=new Set(tokens(r.title)),body=new Set(tokens(r.text));
+ const terms=Engine.terms(q),title=new Set(Engine.words(r.title)),body=new Set([...Engine.words(r.text),...(r.indexed?.hit||[])]);
  const hit=terms.filter(t=>title.has(t)||body.has(t)),missing=terms.filter(t=>!hit.includes(t));
  const n=hit.length,all=terms.length,t=terms.filter(w=>title.has(w)).length;
  const withdrawn=!!(r.retracted||r.pulled),named=!!r.issuer&&r.issuer!=='Issuer unreported';
  const dated=/^\d{4}/.test(r.date),identified=!!(r.doi||r.category==='Government'||r.category==='Public data');
  const text=!!r.text,ratio=n/(all||1);
  const relevance=Math.round(55*ratio+20*t/(all||1));
- const context=(text?12:0)+(named?5:0)+(dated?4:0)+(identified?4:0);
+ const context=(text?5:0)+(named?2:0)+(dated?1:0)+(identified?2:0);
+ const accepted=!!all&&n>=Engine.needed(all)&&(t>0||all>1&&n===all);
+ const explanatory=terms.length<=3||/^(is|what|why|how|are|does|do|can|when|where)\b/i.test(q.trim());
+ const explanation=r.indexed&&explanatory?18:0;
+ const specificity=t===all&&title.size<=all+2?6:0;
+ const retrieval=r.indexed?Math.min(9,Math.round(r.indexed.score)):0;
  const early=/preprint|posted content/i.test(r.kind);
- const sourceConfidence=withdrawn?'Flagged':!text?'Unknown':early||!named||!dated||!identified?'Limited':'Moderate';
+ const sourceConfidence=withdrawn?'Flagged':!text?'Unknown':early||!named||(!dated&&!r.indexed)||!identified?'Limited':'Moderate';
  const penalty=early?6:0;
- const score=withdrawn?-1:relevance+context-penalty;
- const confidence=withdrawn?'Flagged':!text||ratio<0.5?'Low':score>=85&&ratio===1&&named&&dated?'High':'Moderate';
+ const score=withdrawn?-1:relevance+context+explanation+specificity+retrieval-penalty;
+ const confidence=withdrawn?'Flagged':!text||ratio<0.5?'Low':score>=84&&ratio===1&&named&&(dated||r.indexed)?'High':'Moderate';
  const limits=[];
  if(withdrawn)limits.push('Withdrawal or retraction flagged. Check the original notice.');
- if(!text)limits.push('Title only. Methods and findings are unavailable.');
+ if(r.indexed)limits.push(r.issuer==='NASA Space Place'?'Introductory explanation for younger readers. Check the physical model and assumptions.':'Science overview. Check the model and its scope in the original section.');
+ else if(!text)limits.push('Title only. Methods and findings are unavailable.');
  else if(r.category==='Public data')limits.push('Catalog description only. Check collection methods, units and coverage.');
  else if(r.category==='Government')limits.push('UK government summary. Verify the jurisdiction and underlying evidence.');
  else if(early)limits.push('Preprint. Review status and later versions need checking.');
@@ -109,17 +127,25 @@ function rate(r,q){
  if(/\bcross[- ]sectional\b/i.test(r.text))limits.push('Mentions cross-sectional data. Check whether timing supports causal claims.');
  if(!identified)limits.push('No DOI listed.');
  if(missing.length)limits.push('Missing terms include '+missing.slice(0,3).join(', ')+'.');
- if(!dated)limits.push('Date unavailable.');
+ if(!dated&&!r.indexed)limits.push('Date unavailable.');
  if(!named)limits.push('Issuer unclear.');
- return {n,all,title:t,hit,missing,relevance,context,penalty,score,confidence,sourceConfidence,limits}
+ return {n,all,title:t,hit,missing,relevance,context,accepted,explanation,specificity,retrieval,penalty,score,confidence,sourceConfidence,limits}
+}
+
+function assessRoutes(r,d){
+ const routes=new Set(r.traces.map(t=>t.route));
+ const queries=(d.plan||d.counter)?[...(routes.has('Topic')?[d.query]:[]),...(routes.has('Challenge')?[d.counter]:[])]:[d.query];
+ return queries.filter(Boolean).map(q=>({...rate(r,q),terms:q})).filter(m=>m.accepted).sort((a,b)=>b.score-a.score)
+}
+function eligibleRecords(d){
+ const raw=d.items.length;
+ const items=d.items.filter(r=>assessRoutes(r,d).length);
+ return {...d,items,screened:raw-items.length}
 }
 function rankRecords(d){
- return d.items.map(r=>{
-  const routes=new Set(r.traces.map(t=>t.route));
-  const scores=(d.plan?[...(routes.has('Topic')?[d.query]:[]),...(routes.has('Challenge')?[d.counter]:[])]:[d.query]).map(q=>({...rate(r,q),terms:q}));
-  scores.sort((a,b)=>b.score-a.score);
-  return {...r,match:scores[0]}
+ return d.items.flatMap(r=>{
+  const match=assessRoutes(r,d)[0];
+  return match?[{...r,match}]:[]
  }).sort((a,b)=>b.match.score-a.match.score||a.traces[0].rank-b.traces[0].rank)
 }
-if(typeof module!=='undefined')module.exports={rate,combine,tokens,decodeRow,rankRecords};
-
+if(typeof module!=='undefined')module.exports={rate,combine,tokens,decodeRow,rankRecords,eligibleRecords,post};
