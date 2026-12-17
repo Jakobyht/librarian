@@ -103,3 +103,17 @@ test('local challenge matches keep independent scores when duplicated',async()=>
  assert.equal(x.match.terms,'opposing');
  assert.equal(x.match.local.score,2)
 });
+test('a temporary library download error retries just that file once',async()=>{
+ const requests=[];
+ const scope={importScripts(){},self:{},setTimeout:f=>f(),fetch:async(file,opts)=>{
+  requests.push([file,opts.cache,opts.credentials]);
+  return {ok:requests.length>1,json:async()=>['ready']}
+ }};
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(__dirname+'/engine/worker.js','utf8'),scope);
+ assert.deepEqual(await scope.asset('vocab.json'),['ready']);
+ assert.deepEqual(requests,[['vocab.json','default','omit'],['vocab.json','reload','omit']]);
+ let failures=0;
+ scope.fetch=async()=>{failures++;throw Error('offline')};
+ await assert.rejects(scope.asset('papers.json'),/papers.json/);
+ assert.equal(failures,2)
+});
