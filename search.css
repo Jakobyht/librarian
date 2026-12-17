@@ -11,3 +11,14 @@ footer{justify-content:center;padding:24px;color:#53675d}footer a,footer button{
 footer{flex-wrap:wrap;gap:12px 24px;text-align:center}
 #localOnly{margin-top:12px}
 #traceBody a,.fine a{color:var(--green);text-decoration:underline}
+.researchActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0;font-size:14px}
+.home .researchActions{justify-content:center}
+.researchActions button,.researchActions a{color:#145846;font:inherit;font-weight:500}
+.researchActions button{border:1px solid #c8dcd5;padding:7px 13px;border-radius:20px}
+.researchActions button:hover{background:#eef6f1}
+#countercheck{background:#e2f1e9}
+.researchActions a{text-underline-offset:3px}
+.contrast,.clue{font-size:14px;padding:12px 16px;background:#f1f7f3;border-left:3px solid #54836a;margin:12px 0;line-height:1.55}
+.contrast p{margin:5px 0}
+.clue a{color:#115944}
+@media(max-width:540px){.researchActions{gap:8px;font-size:13px;justify-content:center}.researchActions button{padding:7px 11px}.home .top{padding-top:7vh}}

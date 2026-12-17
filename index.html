@@ -13,19 +13,20 @@
 </div></header>
 <main class="wrap">
 <section class="top">
-<div id="intro"><img src="book.svg" width="88" height="80" alt=""><h1>Librarian</h1><p>Find science explanations, papers, government publications and public data.</p></div>
+<div id="intro"><img src="book.svg" width="88" height="80" alt=""><h1>Librarian</h1><p>Search research papers, science explanations and public data.</p></div>
 <form id="search" role="search"><div class="input"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Search terms" type="search" id="q" maxlength="220" required autocomplete="off" placeholder="Ask a question or enter keywords" autofocus></div><button id="submit" class="solid">Search</button></form>
+<div class="researchActions"><button type="button" id="papers">Research only</button><button type="button" id="countercheck">Find counterevidence</button><a href="evidence.html">How well does it work?</a></div>
 <div id="examples"><span>Try</span><button>Is gravity a force?</button><button>Urban heat islands</button><button>Sleep and memory</button><button>Solar energy storage</button></div>
-<div class="settings"><details id="setup"><summary>Search settings</summary><div id="providers"></div><button type="button" class="subtle" id="localOnly">Use local sources only</button><p>Science index and Local library run on this device. The library downloads about 10 MB on first use. Other selected catalogs receive your search terms. Each source returns up to 12 results. Your research notes stay in this browser.</p></details><span id="scope"></span></div>
+<div class="settings"><details id="setup"><summary>Search settings</summary><div id="providers"></div><button type="button" class="subtle" id="localOnly">Use local sources only</button><p>Science index, Local library and Research index run on this device. First use downloads about 10 MB for the library and 28 MB for research. Research only and Find counterevidence use just the Research index. Other selected catalogs receive your search terms. Each source returns up to 12 results. Your research notes stay in this browser.</p></details><span id="scope"></span></div>
 <div role="status" id="notice"></div><div id="storageWarning" role="alert"></div><div id="testSummary"></div>
 </section>
 <div class="desk">
 <section class="shelf">
 <div class="between"><h2 id="heading"></h2><div class="tools"><button id="ask" class="subtle">Notebook</button><button class="subtle" id="export">Export review</button></div></div>
-<details id="trace" hidden><summary>See how this search worked</summary><div id="traceBody"></div></details><div class="filters" id="filters"></div><div id="rows"></div>
+<details id="trace" hidden><summary>See how this search worked</summary><div id="traceBody"></div></details><div id="counterInfo"></div><div class="filters" id="filters"></div><div id="rows"></div>
 </section>
 <aside id="panel" aria-label="Source details"></aside>
 </div></main>
-<footer><a href="bench.html">Search benchmarks</a><button id="tour">Explore a counterexample</button><a href="https://github.com/Jakobyht/librarian" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+<footer><a href="evidence.html">Scientific benchmark</a><a href="bench.html">Search benchmarks</a><button id="tour">Explore a counterexample</button><a href="https://github.com/Jakobyht/librarian" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
 <dialog id="dialog"><form method="dialog"><button class="close outline">Close ×</button></form><div id="modal"></div></dialog>
 </body></html>

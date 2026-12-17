@@ -117,3 +117,47 @@ test('a temporary library download error retries just that file once',async()=>{
  await assert.rejects(scope.asset('papers.json'),/papers.json/);
  assert.equal(failures,2)
 });
+const {researchRow}=require('./catalog.js');
+const academic=require('./engine/open.cjs')(),calibration=require('./engine/calibration.json');
+const scientific=require('./benchmark/scientific.json'),graded=require('./benchmark/graded.json');
+test('the research index has 100,000 distinct DOIs and 5,183 SciFact IDs',()=>{
+ const oa=academic.docs.filter(d=>d[3]);
+ assert.equal(oa.length,100000);assert.equal(new Set(oa.map(d=>d[1])).size,oa.length);
+ assert.equal(new Set(oa.map(d=>d[3])).size,26);
+ assert.equal(new Set(academic.docs.filter(d=>!d[3]).map(d=>d[1])).size,5183);
+ assert(oa.every(d=>/^10\.\d+\//.test(d[1])));
+});
+test('neutral topics preserve both directions and the alternate language changes',()=>{
+ const reformulate=require('./engine/evidence.js').reformulate;
+ const a=reformulate('exercise increases blood pressure'),b=reformulate('exercise decreases blood pressure');
+ assert.deepEqual(a.anchors,b.anchors);
+ assert(a.opposite.includes('decrease')&&b.opposite.includes('increase'));
+ assert.equal(reformulate('exercise does not increase blood pressure').negated,true)
+});
+test('the academic UI returns the same IDs in the evaluated order and assigns no stance',async()=>{
+ for(const item of [scientific.cases.find(x=>x.id===513),scientific.cases.find(x=>x.label==='SUPPORT')]){
+  const query=item.claim,raw=academic.search(query,{calibration});
+  for(const challenge of [false,true]){
+   const rows=(challenge?raw.counter:raw.results).map((r,i)=>researchRow(query,{...r,p:!challenge&&!i?raw.p:null,doc:academic.docs[r.id]},i,challenge));
+   const items=await combine([{s:{route:challenge?'Countercheck':'Topic',provider:'Research index'},rows}]);
+   const ranked=rankRecords(eligibleRecords({query,items}));
+   const ids=ranked.map(x=>x.doi||Number(x.url.split(':').at(-1)));
+   assert.deepEqual(ids.slice(0,10),challenge?item.challenge.slice(0,10):item.results);
+   assert(ranked.every(x=>!x.finding&&!x.assessment));
+   assert(ranked.filter(x=>x.match.research.p!==null).length<=1)
+  }
+ }
+});
+test('hidden targets stay outside both lists, blank queries produce no leads',()=>{
+ const c=scientific.cases.find(x=>x.label==='CONTRADICT'&&x.rank===1);
+ const result=academic.search(c.claim,{exclude:new Set(c.gold)});
+ assert(!result.results.concat(result.counter).some(x=>c.gold.includes(academic.docs[x.id][1])));
+ for(const q of ['','is the','wqwerty unknown'])assert.equal(academic.search(q).results.length,0)
+});
+test('judged errors stay separate from unjudged papers and unresolved claims',()=>{
+ const st=scientific.stats,t=graded.stats.shown;
+ assert.equal(st.against.count+st.support.count+st.unresolved,300);
+ assert.equal(t.judged+t.unjudged,t.returned);assert.equal(t.full+t.partial+t.irrelevant,t.judged);
+ assert.equal(st.buckets.reduce((n,x)=>n+x.n,0),st.rated);
+ assert.equal(st.buckets.reduce((n,x)=>n+x.correct,0),st.overall.first)
+});

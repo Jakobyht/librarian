@@ -21,7 +21,32 @@ async function loadLibrary(){
  const index=Library.index(Library.documents(articles,papers),model,new Int8Array(vectors));
  return {index,model}
 }
-self.onmessage=async({data:{id,query,compare}})=>{
+async function compressed(file,json){
+ const bytes=await asset('research/'+file+'.bin');
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const res=new Response(stream);
+ return json?res.json():new Uint8Array(await res.arrayBuffer())
+}
+let research;
+async function loadResearch(){
+ importScripts('evidence.js');
+ const [docs,terms,lists,vectors,vocab,model,calibration]=await Promise.all([
+  compressed('records',true),compressed('terms',true),compressed('lists'),compressed('directions'),
+  asset('vocab.json'),asset('potion.bin'),asset('calibration.json')
+ ]);
+ return {index:Evidence.index(docs,terms,lists,vectors,Library.encoder(vocab,model)),calibration}
+}
+self.onmessage=async({data:{id,query,compare,science}})=>{
+ if(science){
+  try{
+   const {index,calibration}=await(research??=loadResearch());
+   const {results,p,trace,counter}=index.search(query,{calibration});
+   const items=compare?counter:results;
+   self.postMessage({id,main:{results:items.map((r,i)=>({...r,doc:index.docs[r.id],p:!compare&&i===0?p:null})),
+    trace:{...trace,research:true,counter:compare}}})
+  }catch{research=null;self.postMessage({id,error:true})}
+  return
+ }
  try{
   const {index,model}=await(pending??=loadLibrary());
   function lookup(mode,screen){

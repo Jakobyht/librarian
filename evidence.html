@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scientific benchmark · Librarian</title><meta name="referrer" content="no-referrer">
+<link rel="icon" href="book.svg"><link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="evidence.css">
+<script defer src="evidence-page.js"></script></head>
+<body><main>
+<nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="review.html">Run a blind ranking review ↗</a></nav>
+<p class="kicker">Scientific benchmark · Research index</p>
+<h1>Does search find evidence against a claim?</h1>
+<p class="intro">We searched 105,183 academic records using expert-written claims. We checked whether a paper that experts marked as contradictory appeared in the first ten results.</p>
+<div id="summary" class="summary" role="status">Loading measured results…</div>
+<p id="paired"></p>
+<p><b>What counts as a hit?</b> At least one paper identified by the original annotators. A hit means the paper was retrieved. Deciding what the paper establishes still requires reading it.</p>
+<section><h2>Inspect the misses</h2>
+<p>These are benchmark statements, some deliberately false. A paper marked as opposing one claim can support a different formulation.</p>
+<div id="examples"></div>
+<label id="caseLabel" for="case">Claim from the selected group</label><select id="case"></select>
+<div id="example"></div>
+</section>
+<section><h2>Which ranking works better?</h2>
+<p id="comparison"></p>
+<div id="ranking" class="table"></div>
+<p class="note">The word and neutral rankings use the same shortlist. The research ranking includes its display filters. “Find counterevidence” is a separate, narrower search for wording that deserves scrutiny. An absent clue does not rule out contradiction.</p>
+</section>
+<section><h2>How often is a result off topic?</h2>
+<p>We ran the same retrieval code separately on the 171,332-record TREC-COVID collection. Its 50 questions have 66,336 graded relevance judgments. These papers are outside the deployed research index.</p>
+<div class="table" id="graded"></div><p id="errors"></p>
+<p class="note">nDCG@10 scores how close the first ten results come to the best possible order using human relevance grades. A score of 1 is ideal. Unjudged results receive zero gain for this metric and are counted separately from judged errors. Relevance alone cannot establish sound methods.</p>
+</section>
+<section id="reliability"><h2>When should we doubt the score?</h2>
+<p id="fit"></p><div id="bins" class="table"></div><p id="negative"></p>
+<p class="note">Estimates apply to the first research result for claims like the labeled SciFact examples with known evidence. They are unreliable for general topics and questions with missing evidence. They give no probability that a claim is true.</p></section>
+<section><h2>Bring your own standard of evidence</h2>
+<p>Specify the observation that would change your mind. Add independently chosen papers, then assess original studies in shuffled order while their ranks are hidden. The review compares the two rankings against your judgments of directness, precision and bias.</p>
+<a href="review.html">Start a ranking review</a>
+</section>
+<section><h2>Data and reproducibility</h2>
+<p>The <a href="https://aclanthology.org/2020.emnlp-main.609/">SciFact</a> development set supplies 300 claims. We evaluate supporting and opposing evidence separately. The other 112 claims have no labeled evidence. Scientific claims and labels are from Wadden et al., adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. See <a href="engine/NOTICE.txt">data credits</a>.</p>
+<p>We also used <a href="https://ir.nist.gov/covidSubmit/">TREC-COVID</a> via <a href="https://github.com/beir-cellar/beir">BEIR</a>. The same ranking code runs in the browser and the evaluation. The tests exclude the general web catalogs, the encyclopedia and NASA.</p>
+<p><a href="benchmark/scientific.json" download>All SciFact results</a> · <a href="benchmark/graded.json" download>Graded results</a> · <a href="https://github.com/Jakobyht/librarian/blob/main/benchmark/science.cjs">Evaluation code</a> · <a href="bench.html">Earlier Wikipedia test</a></p>
+</section></main></body></html>

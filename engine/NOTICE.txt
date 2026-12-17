@@ -46,3 +46,29 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Scientific index and evaluation data (17 December 2026)
+
+The research/ index contains compressed metadata and derived features.
+100,000 OpenAlex articles with DOIs. OpenAlex metadata is CC0.
+https://openalex.org/
+The original abstracts of these articles are not bundled. Follow the
+DOI in each record for source attribution and publisher terms.
+
+SciFact, Wadden, Lin, Lo, Wang, van Zuylen, Cohan and Hajishirzi (2020).
+https://aclanthology.org/2020.emnlp-main.609/
+https://github.com/allenai/scifact/blob/master/LICENSE.md
+The SciFact claim and evidence annotations are licensed CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+The adapted results retain claim IDs, statements, evidence IDs and labels
+along with computed retrieval ranks. The index incorporates 5,183 records
+from the Semantic Scholar S2ORC dataset under ODC-By 1.0.
+https://opendatacommons.org/licenses/by/1-0/
+Semantic Scholar CorpusID links identify each original source.
+
+TREC-COVID, NIST and collaborating organizers, 2020.
+https://ir.nist.gov/covidSubmit/
+BEIR benchmark, Thakur et al., 2021. https://github.com/beir-cellar/beir
+The graded results include query text and IDs, CORD article IDs, corresponding
+relevance judgments and computed rankings. The temporary CORD-19 collection
+is excluded from distribution. No quality endorsement is implied.

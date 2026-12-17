@@ -4,11 +4,19 @@
 
 Librarian is a browser-based search tool for people who want to read and judge the sources themselves. It queries OpenAlex, Crossref, GOV.UK and data.europa.eu. A result links directly to the original and shows available text, matching terms, source confidence and limitations. Use **Inspect source** to record your own assessment.
 
-## Try the local library
+## Search 105,183 academic records
+
+[Scientific benchmark](https://librarian.opal-bear-1824.chatgpt.site/evidence) · [Blind ranking review](https://librarian.opal-bear-1824.chatgpt.site/review) · [Method, limits and reproduction](RESEARCH.md)
+
+Enter a claim and select **Research only** or **Find counterevidence**. Both use a local index built from 100,000 distinct OpenAlex DOIs across 26 fields and 5,183 SciFact records. The first download is about 28 MB including the model. Word matches and compressed vectors cover title and abstract information. Results link to originals. A term suggesting a null effect or disagreement is a reason to check a paper.
+
+On 64 development claims with known opposing papers, the first ten research results contained an annotated target for 45 claims. The countercheck raised this to 46. Supporting targets were recovered for 114 of 124 claims. The same test data informed ranking selection. The result measures recovery of labeled evidence. Scientific validity still requires appraisal.
+
+## Try the original local library
 
 [Compare the rankings yourself](https://librarian.opal-bear-1824.chatgpt.site/bench.html) · [Try the gravity question](https://librarian.opal-bear-1824.chatgpt.site/#gravity)
 
-Choose **Search settings → Use local sources only** before searching to keep the query on this device. The default also contacts the four live catalogs. The local library downloads about 10 MB of assets on first use. Neither local engine makes a paid API call.
+Choose **Search settings → Use local sources only** before searching to keep the query on this device. The default also contacts the four live catalogs. The local library downloads about 10 MB of assets on first use. All local searches run without paid API calls. The default search includes both local collections and NASA. Some DOIs overlap.
 
 | Collection | Coverage | What it can tell you |
 | --- | --- | --- |
@@ -82,7 +90,7 @@ node engine/build.cjs ../science-pages.json
 node --test tests.cjs
 ```
 
-The standalone search software in `engine/` (JS, CJS and Python) and the benchmark runner are available under the [MIT license](engine/LICENSE). See [third-party credits and licenses](engine/NOTICE.txt) for the public data and model. Third-party material, including indexed titles and excerpts, retains its original terms. Sources are linked in every record. The existing app, sample records and brand are outside this grant.
+The standalone search software in `engine/` (JS, CJS and Python) and the benchmark runners are available under the [MIT license](engine/LICENSE). See [third-party credits and licenses](engine/NOTICE.txt) for the public data and model. Third-party material, including indexed titles and excerpts, retains its original terms. Sources are linked in every record. The existing app, sample records and brand are outside this grant.
 
 ## Test a claim
 

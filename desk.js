@@ -12,7 +12,7 @@ function save(){
  try{localStorage.setItem(storageKey,JSON.stringify(book))}catch{offline=true}
  if(offline)storageWarning();
 }
-const context=()=>data.plan?"test:"+data.plan.id:JSON.stringify([live?'live':'example',data.query,data.scopeProviders||data.sources.map(s=>s.provider)]);
+const context=()=>data.plan?"test:"+data.plan.id:JSON.stringify([live?'live':'example',data.query,...(data.sources.some(s=>s.route==='Countercheck')?['countercheck']:[]),data.scopeProviders||data.sources.map(s=>s.provider)]);
 const project=()=>book[context()]??={notes:{},question:'',answer:''};
 const entry=r=>project().notes[r.revision]??={decision:'Unreviewed',group:'',reason:'',fit:'Unrated',reading:'Unrated',claim:data.plan?.claim||'',checks:[]};
 const count=(rows,pred)=>rows.filter(pred).length;
@@ -21,7 +21,9 @@ const badging=r=>`<span class="badge ${r.category==='Academic'?'':r.category==='
 function explainLookup(){
  const traces=data.sources.filter(s=>s.trace);
  $('trace').hidden=!traces.length;
- $('traceBody').innerHTML=traces.map(({trace:x,query})=>x.mode?`
+ $('traceBody').innerHTML=traces.map(({trace:x,query})=>x.research?`
+ <p><b>${esc(query)}</b> · ${x.N.toLocaleString('en')} academic records. Search kept these topic terms <b>${esc(x.anchors.join(', ')||'none')}</b>.</p>
+ <p>${x.opposite.length?'Alternative wording included '+esc(x.opposite.slice(0,8).join(', '))+'. ':''}We checked ${x.examined} candidates using word weights and vector similarity in ${x.ms} ms after loading. ${x.eligible} passed the general filter. Papers mentioning null results, replication failures, disagreement or an alternative direction get a second look. These cues may refer to a different outcome.</p>`:x.mode?`
  <p><b>${esc(query)}</b> · ${x.N.toLocaleString('en')} local records. The model splits your question into <code>${esc(x.pieces.join(' · '))}</code>.</p>
  <p>Each piece has 128 learned numbers. We add the vectors and scale the result to length one. Its dot product with each stored vector measures similarity. We combine that signal with rare word matches, then screen weak results. ${x.eligible} passed in ${x.ms} ms after loading. Up to 12 are returned. <a href="bench.html#q=${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">Compare broader matches</a></p>`:`
  <p><b>${esc(query)}</b> · ${x.N} indexed science pages and sections, collected ${esc(x.date)}.</p>
@@ -34,7 +36,12 @@ function explainLookup(){
 function load(d,isLive,append=false){
  const preserve=append&&active;
  live=isLive;data=d;if(!append)filter='All';
- if(append){items=rankRecords(d);active=preserve?items.find(r=>r.id===preserve.id):null;updateStatus();render();explainLookup();return}
+ if(append){
+  items=rankRecords(d);active=preserve?items.find(r=>r.id===preserve.id):null;
+  updateStatus();render();explainLookup();
+  if(preserve&&active?.revision!==preserve.revision)detail();
+  return
+ }
  $('trace').open=false;explainLookup();
  document.body.classList.remove('home','reading');
  items=rankRecords(d);active=null;updateStatus();render();detail();
@@ -48,6 +55,12 @@ function visible(r,f){return f==='All'||r.category===f||(data.plan&&(reviewed(r)
 function render(){
  showSummary();
  const shown=items.filter(r=>visible(r,filter));
+ const against=data.sources.some(s=>s.route==='Countercheck');
+ $('counterInfo').innerHTML=against?`<section class="contrast"><b>Possible challenges to check</b><p>We alternate papers with language worth checking and close topic matches. Opposing findings can lack obvious clues. Read the original to see which outcome the clue describes. A null result alone cannot disprove a claim.</p>${items.length?'':'<p>No candidates passed. The claim remains unresolved.</p>'}<button class="subtle" id="precommit">Set a falsification criterion</button></section>`:'';
+ if($('precommit'))$('precommit').onclick=()=>{
+  planForm({query:data.query,claim:data.query});
+  for(const b of $('testProviders').querySelectorAll('input'))b.checked=b.value==='Research index'
+ };
  $('heading').textContent=shown.length+' source'+(shown.length===1?'':'s');
  $('filters').innerHTML=['All',...categories,'Kept',...(data.plan?['Challenge search',...(findings.includes(filter)?[filter]:[])]:[])].map(f=>`<button aria-pressed="${filter===f}" data-filter="${f}">${f} ${count(items,r=>visible(r,f))}</button>`).join('');
  $('rows').innerHTML=shown.map(r=>{
@@ -60,10 +73,11 @@ function render(){
  ${data.plan?`<div class="sourceRoute">${esc([...new Set(r.traces.map(t=>t.route))].join(' + '))} search · ${esc(n.assessment?.finding||'Unassessed')}</div>`:''}
  ${snip?`<p class="snippet">${r.fragment?'… ':''}${esc(snip)}${snip.length<r.text.length||r.truncated?' …':''}</p>`:''}
  <div class="fit"><strong class="${m.confidence}">${m.confidence==='Flagged'?'Flagged':m.confidence+' fit'}</strong> <span>Source confidence · ${m.sourceConfidence}</span><span>${m.n} of ${m.all} terms · ${esc(r.level)}</span></div>
+ ${m.research?`<div class="clue">${m.research.reasons.length?'<b>Check the context</b> · '+esc(m.research.reasons.join(' · ')):'Matched the topic'}${m.research.p!=null&&m.all>=5?`<br><a href="evidence.html#reliability">Retrieval estimate · ${Math.round(100*m.research.p)}%</a> for finding a labeled paper first on a comparable SciFact claim. This estimate can be high even when the evidence is absent.`:''}</div>`:''}
  ${m.local?`<div class="fine">Local match · cosine ${m.local.cos.toFixed(2)} · BM25 ${m.local.bm25.toFixed(2)}${r.passageId?' · <a href="bench.html#credits">CC BY-SA</a>':''}</div>`:''}
  <p class="limits"><b>Limits</b> ${esc(m.limits.join(' '))}</p>
  <div class="resultTools"><button data-read="true">${data.plan?'Assess source':'Inspect source'}</button><button data-keep="true" aria-pressed="${n.decision==='Keep'}">${n.decision==='Keep'?'Kept ✓':'Keep'}</button>
- <details><summary>Why this rank?</summary><p>${m.useLocal?`Library score ${m.local.score.toFixed(3)} from normalized BM25 and cosine similarity. We rescale for comparison with the other catalogs.`:`${m.relevance} points for term coverage, ${m.context} for context, ${m.specificity} for a focused title.${r.indexed?` Indexed document ${r.indexed.id} · BM25 plus title weight ${r.indexed.score} (${m.retrieval} points), explanation bonus ${m.explanation}.`:''}`} ${m.penalty?'Preprint adjustment −6. ':''}${flag(r)?'Withdrawal flag overrides the score.':''} Final score ${+m.score.toFixed(2)} points. ${m.title} terms in the title. ${esc(m.hit.join(', '))}${data.plan?' · Best matching search “'+esc(m.terms)+'”':''}</p></details></div>
+ <details><summary>Why this rank?</summary><p>${m.useResearch?`Research rank ${m.research.rank}. Normalized BM25 ${m.research.bm.toFixed(2)}, cosine ${m.research.cos.toFixed(2)}. ${m.research.challenge?'Challenge clues and close topic matches alternate.':'Topic ranking keeps both directions eligible.'} The combined catalog uses ${m.researchBase} minus twice the position.`:m.useLocal?`Library score ${m.local.score.toFixed(3)} from normalized BM25 and cosine similarity. We rescale for comparison with the other catalogs.`:`${m.relevance} points for term coverage, ${m.context} for context, ${m.specificity} for a focused title.${r.indexed?` Indexed document ${r.indexed.id} · BM25 plus title weight ${r.indexed.score} (${m.retrieval} points), explanation bonus ${m.explanation}.`:''}`} ${m.penalty?'Preprint adjustment −6. ':''}${flag(r)?'Withdrawal flag overrides the score.':''} Final score ${+m.score.toFixed(2)} points. ${m.title} terms in the title. ${esc(m.hit.join(', '))}${data.plan?' · Best matching search “'+esc(m.terms)+'”':''}</p></details></div>
  </article>`
  }).join('')||'<p class="empty">No close matches here. Try fewer keywords or select another source.</p>';
 }
@@ -104,6 +118,7 @@ function detail(){
  ${r.text?`<blockquote>${r.fragment?'[…] ':''}${esc(r.text)}${r.truncated?' […]':''}</blockquote><div class="fine">Source wording · ${r.passageId?'archived passage · Wikipedia contributors · CC BY-SA':r.indexed?'indexed page excerpt':r.level==='Abstract'?'abstract only':'description only'}${r.category==='Public data'?' · may be translated':''}. Verify against the original before quoting.</div>`:'<div class="note">I don’t know what this work concludes. Only the title and metadata are available here.</div>'}
  <div class="note"><b>${m.n} of ${m.all} search terms matched</b><p>${esc(m.hit.join(', ')||'No literal terms matched')} · ${m.title} in the title.</p>
  ${r.passageId?'Follow the cited sources. The live page may have changed since this passage was collected.':r.level==='Title only'?'Read the original before judging relevance.':r.indexed?'Read the explanation in context. Some matched terms may appear beyond this excerpt.':r.category==='Academic'?'Check the study design, sample and uncertainty in the paper. Peer review has not been verified.':r.category==='Government'?'Check the issuing body, scope, effective date and references.':'Check the producer, units, coverage and collection method. The portal may only host the record.'}</div>
+ ${m.research?`<div class="note"><b>What would falsify this claim?</b> Compare the population, outcome, time frame and uncertainty. ${esc(m.research.reasons.join('. '))} Check what the authors measured before deciding which side it supports.</div>`:''}
  ${testReading(r,n)}<details><summary>Provenance &amp; assumptions</summary>
  <p>${r.passageId?'Wikipedia passage '+esc(r.passageId)+' from Dense Passage Retrieval. The title links to the current article and its edit history. <a href="bench.html#credits">Attribution and license</a>':r.indexed?'Indexed from NASA. The date of the crawl can differ from publication.':r.category==='Academic'?'Classed as academic by bibliographic index. Some indexed pieces may be commentary.':r.category==='Government'?'Government label follows GOV.UK publication. Authorship can differ.':'Classed as public data by catalog. Government authorship is unconfirmed.'}</p>
  <p>Visible words are a proxy for relevance. Nothing here establishes that a finding is true. Text is normalized for spacing and markup.</p>
@@ -147,12 +162,13 @@ $('method').onclick=()=>{
  <p>Fit describes the match to your query. Source confidence describes how much the catalog lets you verify. Check the original before relying on its conclusions.</p>
  <p><b>Filter live catalogs and NASA.</b> Short queries of up to three meaningful terms require all of them. Longer ones require 75%, rounded up. Catalog records need a title match or all terms in the available text for a multi-term query. Science pages require a title match as well. This can miss relevant work with different vocabulary.</p>
  <p><b>Find pages quickly.</b> The science index maps each term to page IDs. BM25 gives more weight to uncommon terms, adjusts for document length and makes each extra repetition matter less. Matching a heading adds weight. We display one section per science page per query.</p>
+ <p><b>Research index.</b> Search terms and embeddings come from 100,000 OpenAlex records and 5,183 SciFact abstracts. The index removes some directional words from the topic, checks alternative language and offers a separate challenge search. The combined list uses a base of 62 for common question forms and 79 otherwise, minus twice the position. This leaves space for direct explanations. A challenge is a reading suggestion. <a href="evidence.html">See the independent tests and failures</a>.</p>
  <p><b>Local library.</b> Search 5,199 paper titles and 5,457 Wikipedia passages on your device. The library adds 0.65 times cosine similarity to BM25 divided by the sum of query term weights. A title occurrence counts 2.5 times. Short partial matches need at least 0.70 cosine. Longer questions can match a distinctive subset. Results under 69% of the leading eligible score drop out. See <a href="bench.html">examples and test results</a>.</p>
  <p>For comparison across catalogs, we convert a library score S to 87 × S / (S + 0.55). This preserves local order. A duplicate with a qualifying live match gets the higher score. These are design choices. Similarity cannot tell whether two claims agree.</p>
  <p><b>Other results.</b> Up to 55 points for term coverage, 20 for title coverage, 6 for a focused title and 10 for metadata. Indexed science explanations get up to 9 points from the index score plus 18 for short queries or common question forms. A labeled preprint loses 6. Withdrawal flags override ranking.</p>
- <p><b>Fit and trust.</b> High fit requires every term, at least 84 points, text, an outlet and a date or indexed source. Source confidence is capped at moderate. Both labels describe retrieval signals. Check the original for scientific validity and contrary evidence.</p>
+ <p><b>Fit and trust.</b> Research-only estimates describe the first result on SciFact-style claims with known evidence. For other sources high fit requires every term, at least 84 points, text, an outlet and a date or indexed source. Source confidence is capped at moderate. Both labels describe retrieval signals. Check the original for scientific validity and contrary evidence.</p>
  <p>Claim tests use the better match across the two searches that returned a source. Either search can yield opposing evidence. Citation totals and direction of findings have no weight.</p>
- <p>Each source can return up to 12 results. The science index and library run locally. Each selected external catalog receives the original terms. Notes and readings stay in your browser until you export them.</p>
+ <p>Each source can return up to 12 results. Both indexes and the library run locally. Each selected external catalog receives the original terms. Notes and readings stay in your browser until you export them.</p>
  ${data.sources.length?`<h3>Coverage</h3>
  <p>${data.sources.reduce((a,s)=>a+s.count,0)} retrieved · ${items.length} distinct records · ${count(items,r=>!!r.text)} with text</p>
  <p>${kept.length} kept · ${groups.size} groups named by you · ${count(kept,r=>!entry(r).group.trim())} kept without a group. Independent studies remain unknown.</p>
@@ -178,17 +194,26 @@ $('export').onclick=()=>download('librarian-review.json',JSON.stringify({version
  assumptions:[data.plan?'Retrieval route does not establish evidence direction':'Term overlap and local vector similarity proxy relevance','Catalog is a classification signal only','Exact DOI or URL deduplication','Study independence unknown','Up to 12 records per provider per query','Software assesses catalog text only']},null,2),'application/json');
 $('providers').innerHTML=catalogs.map(p=>`<label><input type="checkbox" checked value="${esc(p)}"> ${esc(p)}</label>`).join('');
 $('localOnly').onclick=()=>{
- for(const box of $('providers').querySelectorAll('input'))box.checked=['Science index','Local library'].includes(box.value)
+ for(const box of $('providers').querySelectorAll('input'))box.checked=['Science index','Local library','Research index'].includes(box.value)
 };
+function academic(against){
+ if(pending)return;
+ if(!$('q').value.trim()){$('q').focus();$('notice').textContent='Enter a question or claim first.';return}
+ $('search').dataset.academic=against?'counter':'topic';
+ $('search').requestSubmit()
+}
+$('papers').onclick=()=>academic(false);
+$('countercheck').onclick=()=>academic(true);
 $('search').onsubmit=async e=>{
  e.preventDefault();
- const query=$('q').value.trim(),providers=[...$('providers').querySelectorAll('input:checked')].map(i=>i.value);
+ const mode=$('search').dataset.academic;delete $('search').dataset.academic;
+ const query=$('q').value.trim(),providers=mode?['Research index']:[...$('providers').querySelectorAll('input:checked')].map(i=>i.value);
  if(!query||!providers.length){$('notice').textContent='Enter search terms and select a catalog.';return}
  if(pending)return;
- setPending(true);$('submit').textContent='Searching…';$('notice').textContent='Searching '+providers.length+' catalogs…';
+ setPending(true);$('submit').textContent='Searching…';$('notice').textContent=mode?'Loading the local research index. First use downloads about 28 MB…':'Searching '+providers.length+' catalogs…';
  let done=0,preview=false;const early=[];
  try{
-  const d=await post('/search',{query,providers},async batch=>{
+  const d=await post(mode==='counter'?'/contrast':'/search',{query,providers},async batch=>{
    if(batch.s.trace&&batch.rows.length&&providers.length>1){
     early.push(batch);
     const batches=early.slice(),rows=await combine(batches);
@@ -206,6 +231,10 @@ $('search').onsubmit=async e=>{
 for(const b of $('examples').querySelectorAll('button'))b.onclick=()=>{if(!pending){$('q').value=b.textContent;$('search').requestSubmit()}};
 $('tour').onclick=()=>{if(!pending)openTest({...trial,plan:samplePlan})};
 initTests();
-if(location.hash==='#gravity'){$('q').value='Is gravity a force?';$('search').requestSubmit()}
+if(/^#(research|counter)=/.test(location.hash)){
+ const counter=location.hash.startsWith('#counter=');
+ $('q').value=new URLSearchParams(location.hash.slice(1)).get(counter?'counter':'research').slice(0,220);academic(counter)
+}
+else if(location.hash==='#gravity'){$('q').value='Is gravity a force?';$('search').requestSubmit()}
 else if(location.hash==='#erbil')openTest({...trial,plan:samplePlan});
 

@@ -1,7 +1,7 @@
 'use strict';
 // Browser-only public metadata adapters. Catalog failures remain visible.
 const Engine=typeof module!=='undefined'?require('./engine/search.js'):SearchEngine;
-const providersList=['Science index','OpenAlex','Crossref','GOV.UK','data.europa.eu','Local library'];
+const providersList=['Science index','OpenAlex','Crossref','GOV.UK','data.europa.eu','Local library','Research index'];
 const simple=x=>String(x??'').replace(/<\/?[\w:]+(?:\s[^>]*)?>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
 const translated=x=>typeof x==='string'?x:x?.en||Object.values(x||{})[0]||'';
 function secure(s){
@@ -49,8 +49,25 @@ function libraryRow(query,{doc:d,id,score,cos,bm25}){
   excerptProvider:paper?'OpenAlex':'Wikipedia via DPR',level:paper?'Title only':'Archive passage',kind:paper?'Article':'Reference',
   passageId:d.pid,field:d.field,local:[{query,id,score,cos,bm25}]}
 }
+function researchRow(query,r,i,challenge){
+ const [title,key,year,field]=r.doc,doi=field?key:undefined;
+ const url=doi?'https://doi.org/'+doi:'https://api.semanticscholar.org/CorpusID:'+key;
+ return {provider:'Research index',category:'Academic',kind:'Article',title,doi,url:secure(url),
+  date:year?String(year):'',field,author:'',issuer:doi?'OpenAlex':'Semantic Scholar · SciFact',
+  excerptProvider:'Indexed title and abstract terms',level:'Abstract index',text:'',
+  research:[{query,rank:i+1,challenge,hit:r.hit,reasons:r.reasons,p:r.p,cos:r.cos,bm:r.bm,score:r.score}]}
+}
 let pendingIndex;
 async function requestRows(provider,query,route){
+ if(provider==='Research index'){
+  const stat={provider,query,route,at:new Date().toISOString(),count:0};
+  try{
+   const challenge=route==='Countercheck';
+   const {main:{results,trace}}=await researchLookup(query,challenge);
+   const rows=results.map((r,i)=>researchRow(query,r,i,challenge));
+   return {s:{...stat,count:rows.length,trace},rows}
+  }catch{return {s:{...stat,error:'Academic index failed to load. Retry this search.'},rows:[]}}
+ }
  if(provider==='Local library'){
   const stat={provider,query,route,at:new Date().toISOString(),count:0};
   try{
@@ -89,6 +106,7 @@ async function combine(batches){
   const old=records.get(key);
   if(!old){records.set(key,{...r,traces:[trace]});continue}
   old.traces.push(trace);
+  if(r.research)old.research=[...(old.research||[]),...r.research];
   if(r.local)old.local=[...(old.local||[]),...r.local];
   if(r.indexed&&old.indexed)old.indexed.hit=[...new Set([...old.indexed.hit,...r.indexed.hit])];
   if(r.retracted||old.retracted===undefined)old.retracted=r.retracted;
@@ -99,7 +117,7 @@ async function combine(batches){
 }
 async function post(path,{query,counter,providers},progress){
  const groups=await Promise.all(providers.map(async p=>{
-  const main=await requestRows(p,query,'Topic');
+  const main=await requestRows(p,query,path==='/contrast'?'Countercheck':'Topic');
   if(progress)await progress(main);
   if(path==='/challenge')return [main,await requestRows(p,counter,'Challenge')];
   return [main]
@@ -114,7 +132,8 @@ function tokens(s){
  const content=raw.filter(t=>!omit.has(t));return [...new Set(content.length?content:raw)]
 }
 function rate(r,q){
- const terms=Engine.terms(q),title=new Set(Engine.words(r.title)),body=new Set([...Engine.words(r.text),...(r.indexed?.hit||[])]);
+ const research=r.research?.find(x=>x.query===q);
+ const terms=Engine.terms(q),title=new Set(Engine.words(r.title)),body=new Set([...Engine.words(r.text),...(r.indexed?.hit||[]),...(research?.hit||[])]);
  const hit=terms.filter(t=>title.has(t)||body.has(t)),missing=terms.filter(t=>!hit.includes(t));
  const n=hit.length,all=terms.length,t=terms.filter(w=>title.has(w)).length;
  const withdrawn=!!(r.retracted||r.pulled),named=!!r.issuer&&r.issuer!=='Issuer unreported';
@@ -131,16 +150,22 @@ function rate(r,q){
  const early=/preprint|posted content/i.test(r.kind);
  const sourceConfidence=withdrawn?'Flagged':!text?'Unknown':early||!named||(!dated&&!r.indexed)||!identified?'Limited':'Moderate';
  const penalty=early?6:0;
- const accepted=standard||!!local;
+ const accepted=standard||!!local||!!research;
  const localScore=local?87*local.score/(local.score+.55):0;
- const regular=standard&&r.provider!=='Local library'?relevance+context+explanation+specificity+retrieval:0;
- const useLocal=local&&localScore>=regular;
- const score=withdrawn?-1:Math.max(regular,localScore)-penalty;
- const confidence=withdrawn?'Flagged':!text||ratio<0.5?'Low':score>=84&&ratio===1&&named&&(dated||r.indexed)?'High':'Moderate';
+ const regular=standard&&!['Local library','Research index'].includes(r.provider)?relevance+context+explanation+specificity+retrieval:0;
+ // Preserve the research provider's order, including its challenge slots.
+ const question=/^(what|who|where|why|how|when|is|are)\b/i.test(q.trim());
+ const researchBase=question?62:79;
+ const researchScore=research?researchBase-2*research.rank:0;
+ const useResearch=research&&researchScore>=Math.max(regular,localScore);
+ const useLocal=!useResearch&&local&&localScore>=regular;
+ const score=withdrawn?-1:Math.max(regular,localScore,researchScore)-penalty;
+ const confidence=withdrawn?'Flagged':useResearch?(research.p==null||all<5?'Unrated':research.p<.4?'Low':research.p<.75?'Moderate':'High'):!text||ratio<0.5?'Low':score>=84&&ratio===1&&named&&(dated||r.indexed)?'High':'Moderate';
  const limits=[];
  if(withdrawn)limits.push('Withdrawal or retraction flagged. Check the original notice.');
  if(r.category==='Reference')limits.push('Archived encyclopedia passage. Check its references and the current article.');
  else if(r.indexed)limits.push(r.issuer==='NASA Space Place'?'Introductory explanation for younger readers. Check the physical model and assumptions.':'Science overview. Check the model and its scope in the original section.');
+ else if(research&&!text)limits.push('Indexed abstract terms only. Verify the direction, design and uncertainty in the original.');
  else if(!text)limits.push('Title only. Methods and findings are unavailable.');
  else if(r.category==='Public data')limits.push('Catalog description only. Check collection methods, units and coverage.');
  else if(r.category==='Government')limits.push('UK government summary. Verify the jurisdiction and underlying evidence.');
@@ -148,11 +173,11 @@ function rate(r,q){
  else if(/review/i.test(r.kind))limits.push('Review abstract only. Check study selection and overlap.');
  else limits.push('Abstract only. Study design and peer review remain unverified.');
  if(/\bcross[- ]sectional\b/i.test(r.text))limits.push('Mentions cross-sectional data. Check whether timing supports causal claims.');
- if(!identified&&r.category!=='Reference')limits.push('No DOI listed.');
+ if(!identified&&!research&&r.category!=='Reference')limits.push('No DOI listed.');
  if(missing.length)limits.push('Missing terms include '+missing.slice(0,3).join(', ')+'.');
  if(!dated&&!r.indexed&&r.category!=='Reference')limits.push('Date unavailable.');
  if(!named)limits.push('Issuer unclear.');
- return {local,useLocal,n,all,title:t,hit,missing,relevance,context,accepted,explanation,specificity,retrieval,penalty,score,confidence,sourceConfidence,limits}
+ return {research,researchBase,useResearch,local,useLocal,n,all,title:t,hit,missing,relevance,context,accepted,explanation,specificity,retrieval,penalty,score,confidence,sourceConfidence,limits}
 }
 
 function assessRoutes(r,d){
@@ -171,4 +196,4 @@ function rankRecords(d){
   return match?[{...r,match}]:[]
  }).sort((a,b)=>b.match.score-a.match.score||a.traces[0].rank-b.traces[0].rank)
 }
-if(typeof module!=='undefined')module.exports={libraryRow,rate,combine,tokens,decodeRow,rankRecords,eligibleRecords,post};
+if(typeof module!=='undefined')module.exports={researchRow,libraryRow,rate,combine,tokens,decodeRow,rankRecords,eligibleRecords,post};
