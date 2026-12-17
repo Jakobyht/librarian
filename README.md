@@ -10,7 +10,7 @@ Librarian is a browser-based search tool for people who want to read and judge t
 
 Enter a claim and select **Research only** or **Find counterevidence**. Both use a local index built from 100,000 distinct OpenAlex DOIs across 26 fields and 5,183 SciFact records. The first download is about 28 MB including the model. Word matches and compressed vectors cover title and abstract information. Results link to originals. A term suggesting a null effect or disagreement is a reason to check a paper.
 
-On 64 development claims with known opposing papers, the first ten research results contained an annotated target for 45 claims. The countercheck raised this to 46. Supporting targets were recovered for 114 of 124 claims. The same test data informed ranking selection. The result measures recovery of labeled evidence. Scientific validity still requires appraisal.
+The [18-case audit](https://librarian.opal-bear-1824.chatgpt.site/evidence#misses) traced nine misses to a word filter and nine to ranking. Adding a spelling-aware second ranking recovered 10 of those cases across both lists. We then froze the search code. On held-out claims from SciFact-Open, the revised countercheck found opposing evidence for **84 of 105** in ten results, compared with 83 before. This falls short of 95%. Only 97 had a matching target ID in the live collection. See [the full evaluation](RESEARCH.md) for regressions and two additional tests. Research fit stays unrated because estimates proved unreliable with missing targets.
 
 ## Try the original local library
 

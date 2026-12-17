@@ -3,11 +3,15 @@ const $=id=>document.getElementById(id);
 const pct=(x,n=1)=>(100*x/n).toFixed(1)+'%';
 const table=(headers,rows)=>'<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 const position=c=>c.challenge.slice(0,10).findIndex(x=>c.gold.includes(x))+1;
-function render({stats:s,cases},g){
+function render({stats:s,cases},g,misses){
  const a=s.against,b=s.support;
  $('summary').innerHTML=[[a.ten+' / '+a.count,'Opposing paper found'],[b.ten+' / '+b.count,'Supporting paper found'],[a.count-a.combined,'Opposing targets missed by both']].map(([value,label])=>`<div><strong>${value}</strong><span>${label}</span></div>`).join('');
  $('paired').textContent=`Research only found ${pct(a.ten,a.count)} of opposing targets and ${pct(b.ten,b.count)} of supporting targets. For ${s.pairs} papers labeled on both sides under different wording, ${s.both} appeared in the top ten for every associated claim.`;
+ const original=new Set(misses.map(r=>r.id));
+ $('recovered').textContent=misses.filter(r=>r.research||r.counter).length+' of the original 18 now appear in at least one top ten. The previous searches found 46 of 64 opposing targets together. The revised searches found '+a.combined+'.';
+ $('diagnoses').innerHTML=table(['Case','Original','Research','Counter','Observed mismatch'],misses.map(r=>['<button data-id="'+r.id+'">#'+r.id+'</button>',r.rank||'Filtered',r.research||'–',r.counter||'–',r.observation]));
  const groups=[
+  ['Original misses',c=>original.has(c.id)],
   ['Recovered by countercheck',c=>c.label==='CONTRADICT'&&!c.rank&&position(c)],
   ['Missed by both',c=>c.label==='CONTRADICT'&&!c.rank&&!position(c)],
   ['Opposing',c=>c.label==='CONTRADICT'],
@@ -34,7 +38,12 @@ function render({stats:s,cases},g){
   };$('examples').append(button)
  }
  $('case').onchange=inspect;$('examples').querySelector('button:enabled').click();
- $('comparison').textContent=`Combining both top-ten lists found ${a.combined} of ${a.count} opposing targets. Forcing a challenge into every third position with stricter filters found ${a.reserved}. We chose the separate searches after looking at these results. A fresh test set is needed to confirm the improvement.`;
+ $('diagnoses').onclick=e=>{
+  if(!e.target.dataset.id)return;
+  $('examples').firstChild.click();$('case').value=e.target.dataset.id;inspect();
+  $('example').scrollIntoView({block:'center'})
+ };
+ $('comparison').textContent=`Combining both top-ten lists found ${a.combined} of ${a.count} opposing targets. Forcing a challenge into every third position with stricter filters found ${a.reserved}. We used these cases during tuning. See the fresh test above for a comparison on new claims.`;
  $('ranking').innerHTML=table(['Method','Opposing / '+a.count,'Supporting / '+b.count],[['Word ranking','baseline'],['Stricter mixed ranking','reserved'],['Research only','ten'],['Clues alone','cues'],['Find counterevidence','challengeHits'],['Either search','combined']].map(([name,key])=>[name,a[key],b[key]]));
  const t=g.stats,x=t.shown;
  $('graded').innerHTML=table(['Method','nDCG@10','Fully relevant','Irrelevant'],[['Word ranking',t.lexical],['Stricter mixed ranking',t.reserved],['Research only',x]].map(([name,v])=>[name,v.ndcg.toFixed(3),v.full,v.irrelevant]));
@@ -43,4 +52,24 @@ function render({stats:s,cases},g){
  $('bins').innerHTML=table(['Estimate band','Mean estimate','Observed','Hits'],s.buckets.map((v,i)=>[['Below 40%','40% to under 75%','75% and above'][i],pct(v.predicted),pct(v.correct,v.n),v.correct+' / '+v.n]));
  $('negative').textContent=`Stress test · We removed the labeled papers from the candidates. Search still returned something for ${s.absentAny} of ${s.controls} claims and scored ${s.absentHigh} at 75% or higher. Among the ${s.unresolved} claims without evidence labels, ${s.unresolvedHigh} also scored at least 75%. Other papers could be valid. Treat high scores as retrieval clues only.`;
 }
-Promise.all(['scientific','graded'].map(n=>fetch('benchmark/'+n+'.json',{credentials:'omit'}).then(r=>r.json()))).then(args=>render(...args)).catch(()=>{$('summary').textContent='Could not load benchmark results. Please reload.'});
+Promise.all(['scientific','graded','misses'].map(n=>fetch('benchmark/'+n+'.json',{credentials:'omit'}).then(r=>r.json()))).then(args=>render(...args)).catch(()=>{$('summary').textContent='Could not load benchmark results. Please reload.'});
+const sets=[['live','Live collection'],['open','Full SciFact-Open'],['health','HealthVer']];
+async function selectCorpus(name,button){
+ for(const b of $('corpora').children)b.setAttribute('aria-pressed',String(b===button));
+ try{
+  const {documents,against:a,support:s}=await fetch('benchmark/heldout-'+name+'.json',{credentials:'omit'}).then(r=>r.json());
+  if(button.getAttribute('aria-pressed')!=='true')return;
+  const t=a.counter,counts=x=>x+' / '+a.n;
+  const metric=(value,label)=>'<div><strong>'+value+'</strong><span>'+label+'</span></div>';
+  $('fresh').innerHTML=`<div class="summary">${metric(pct(t.after,a.n),'Countercheck · top ten')}${metric(counts(t.after),'Claims with a hit')}${metric(Math.ceil(.95*a.n)-t.after,'More hits needed for 95%')}</div>
+  <p>${documents.toLocaleString('en')} records · ${a.covered} of ${a.n} opposing cases had a matching target ID. ${name==='health'?'We could only link unique matching passages in the TREC-COVID collection. Missing links may reflect differences in text or coverage.':'Missing IDs count as misses.'}</p>
+  <p><b>Where the misses happened</b> · ${a.n-a.covered} without a matching ID and ${a.covered-t.after} with a known paper outside the countercheck’s first ten. ${a.covered<Math.ceil(.95*a.n)?'Even perfect ranking of the linked papers could reach only '+pct(a.covered,a.n)+'.':''}</p>
+  <p>Compared with the previous countercheck, we gained ${t.gained} and lost ${t.lost}. The 95% interval for its hit rate is ${pct(t.ci95[0])} to ${pct(t.ci95[1])}.</p>
+  <div class="table">${table(['Opposing evidence','Previous','Revised','If indexed'],[['Research','research'],['Countercheck','counter'],['Either list','either']].map(([label,key])=>[label,counts(a[key].before),counts(a[key].after),pct(a[key].after,a.covered)]))}</div>
+  <p class="note">“Either list” allows up to 20 reads. “If indexed” includes only cases with a linked paper. These scores measure retrieval. You still need to read the paper to assess its findings. For supporting evidence, the countercheck found ${s.counter.after} of ${s.n}, compared with ${s.counter.before} before.</p>`
+ }catch{if(button.getAttribute('aria-pressed')==='true')$('fresh').textContent='Comparison unavailable. Please try again.'}
+}
+for(const [name,title] of sets){
+ const b=document.createElement('button');b.textContent=title;b.onclick=()=>selectCorpus(name,b);$('corpora').append(b)
+}
+$('corpora').firstChild.click();

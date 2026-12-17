@@ -144,6 +144,7 @@ test('the academic UI returns the same IDs in the evaluated order and assigns no
    const ids=ranked.map(x=>x.doi||Number(x.url.split(':').at(-1)));
    assert.deepEqual(ids.slice(0,10),challenge?item.challenge.slice(0,10):item.results);
    assert(ranked.every(x=>!x.finding&&!x.assessment));
+   assert(ranked.every(x=>x.match.confidence==="Unrated"));
    assert(ranked.filter(x=>x.match.research.p!==null).length<=1)
   }
  }
@@ -160,4 +161,42 @@ test('judged errors stay separate from unjudged papers and unresolved claims',()
  assert.equal(t.judged+t.unjudged,t.returned);assert.equal(t.full+t.partial+t.irrelevant,t.judged);
  assert.equal(st.buckets.reduce((n,x)=>n+x.n,0),st.rated);
  assert.equal(st.buckets.reduce((n,x)=>n+x.correct,0),st.overall.first)
+});
+test('the 18 original misses have reproducible causes and ten recoveries',()=>{
+ const rows=require('./benchmark/misses.json');
+ assert.equal(new Set(rows.map(r=>r.id)).size,18);
+ const filtered=rows.filter(r=>!r.rank);
+ assert.equal(filtered.length,9);
+ assert(filtered.every(r=>r.targets.length&&r.targets.every(t=>t.hits<t.min)));
+ assert(rows.filter(r=>r.rank).every(r=>r.rank>10&&r.rank<=87));
+ assert.equal(rows.filter(r=>r.research||r.counter).length,10);
+ for(const r of rows){
+  const c=scientific.cases.find(x=>x.id===r.id),out=academic.search(c.claim);
+  const position=list=>1+list.slice(0,10).findIndex(x=>c.gold.includes(academic.docs[x.id][1]));
+  assert.deepEqual([position(out.results),position(out.counter)],[r.research,r.counter])
+ }
+});
+test('alternate candidates expose spelling, symbol and identifier expansions',()=>{
+ const expansions=id=>academic.search(scientific.cases.find(c=>c.id===id).claim).trace.expanded;
+ assert(expansions(598).some(x=>x.others.includes('programme')));
+ assert(expansions(1382).some(x=>x.others.includes('pkcζ')));
+ assert(expansions(1088).some(x=>x.joined&&x.word==='bcl2'))
+});
+test('held-out tallies include missing targets and use distinct top-ten budgets',()=>{
+ for(const mode of ['live','open','health']){
+  const report=require('./benchmark/heldout-'+mode+'.json');
+  for(const [direction,group] of [['Refutes',report.against],['Supports',report.support]]){
+   const rows=report.cases.filter(r=>r.direction===direction);
+   assert.equal(new Set(rows.map(r=>r.id)).size,group.n);
+   assert.equal(rows.filter(r=>r.present).length,group.covered);
+   for(const r of rows)for(const rank of [...r.old,...r.revised])assert(Number.isInteger(rank)&&rank>=0&&rank<=(r.present?10:0));
+   for(const [i,name] of ['research','counter','either'].entries()){
+    const s=group[name],hit=r=>i===2?r.some(Boolean):!!r[i];
+    assert.equal(rows.filter(r=>hit(r.old)).length,s.before);
+    assert.equal(rows.filter(r=>hit(r.revised)).length,s.after);
+    assert.equal(rows.filter(r=>hit(r.revised)&&!hit(r.old)).length,s.gained);
+    assert.equal(s.after-s.before,s.gained-s.lost)
+   }
+  }
+ }
 });

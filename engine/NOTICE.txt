@@ -72,3 +72,13 @@ BEIR benchmark, Thakur et al., 2021. https://github.com/beir-cellar/beir
 The graded results include query text and IDs, CORD article IDs, corresponding
 relevance judgments and computed rankings. The temporary CORD-19 collection
 is excluded from distribution. No quality endorsement is implied.
+
+Held-out evaluations. SciFact-Open, Wadden et al., 2022.
+https://aclanthology.org/2022.findings-emnlp.347/
+https://github.com/dwadden/scifact-open
+HealthVer, Sarrouti et al., 2021. CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/sarrouti/healthver
+The comparison files contain claim identifiers or row group numbers, evidence
+directions, matching status, derived ranks and counts. We omit the new test
+claim text, passages and temporary comparison indexes.

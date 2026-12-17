@@ -160,7 +160,7 @@ function rate(r,q){
  const useResearch=research&&researchScore>=Math.max(regular,localScore);
  const useLocal=!useResearch&&local&&localScore>=regular;
  const score=withdrawn?-1:Math.max(regular,localScore,researchScore)-penalty;
- const confidence=withdrawn?'Flagged':useResearch?(research.p==null||all<5?'Unrated':research.p<.4?'Low':research.p<.75?'Moderate':'High'):!text||ratio<0.5?'Low':score>=84&&ratio===1&&named&&(dated||r.indexed)?'High':'Moderate';
+ const confidence=withdrawn?'Flagged':useResearch?'Unrated':!text||ratio<0.5?'Low':score>=84&&ratio===1&&named&&(dated||r.indexed)?'High':'Moderate';
  const limits=[];
  if(withdrawn)limits.push('Withdrawal or retraction flagged. Check the original notice.');
  if(r.category==='Reference')limits.push('Archived encyclopedia passage. Check its references and the current article.');

@@ -1,0 +1,366 @@
+[
+  {
+    "id": 115,
+    "targets": [
+      {
+        "key": 33872649,
+        "hits": 2,
+        "k": 8,
+        "min": 3,
+        "pre": 0,
+        "rank": 0
+      }
+    ],
+    "stage": "Term filter",
+    "rank": 0,
+    "research": 2,
+    "counter": 2,
+    "observation": "Two distinctive terms matched. The remaining wording described the question in different language."
+  },
+  {
+    "id": 183,
+    "targets": [
+      {
+        "key": 12827098,
+        "hits": 4,
+        "k": 7,
+        "min": 3,
+        "pre": 47,
+        "rank": 27
+      }
+    ],
+    "stage": "Ranking",
+    "rank": 27,
+    "research": 0,
+    "counter": 0,
+    "observation": "Four terms matched, but a paper about local maintenance ranked behind papers repeating the source and cell terms more often."
+  },
+  {
+    "id": 185,
+    "targets": [
+      {
+        "key": 18340282,
+        "hits": 4,
+        "k": 7,
+        "min": 3,
+        "pre": 13,
+        "rank": 17
+      }
+    ],
+    "stage": "Ranking",
+    "rank": 17,
+    "research": 7,
+    "counter": 0,
+    "observation": "The paper describes gene–environment interactions. The claim uses an absolute causal statement and the broader phrase genetic factors."
+  },
+  {
+    "id": 452,
+    "targets": [
+      {
+        "key": 464511,
+        "hits": 3,
+        "k": 8,
+        "min": 3,
+        "pre": 41,
+        "rank": 87
+      },
+      {
+        "key": 12804937,
+        "hits": 3,
+        "k": 8,
+        "min": 3,
+        "pre": 162,
+        "rank": 94
+      }
+    ],
+    "stage": "Ranking",
+    "rank": 87,
+    "research": 0,
+    "counter": 0,
+    "observation": "Each of the two targets shared only three terms. One emphasized variation between identical cells, the other gene expression."
+  },
+  {
+    "id": 598,
+    "targets": [
+      {
+        "key": 25742130,
+        "hits": 6,
+        "k": 14,
+        "min": 3,
+        "pre": 14,
+        "rank": 14
+      }
+    ],
+    "stage": "Ranking",
+    "rank": 14,
+    "research": 0,
+    "counter": 8,
+    "observation": "The title uses British “programmes”. The longer question adds several qualifiers absent from the source."
+  },
+  {
+    "id": 619,
+    "targets": [
+      {
+        "key": 20888849,
+        "hits": 3,
+        "k": 8,
+        "min": 3,
+        "pre": 63,
+        "rank": 60
+      }
+    ],
+    "stage": "Ranking",
+    "rank": 60,
+    "research": 0,
+    "counter": 0,
+    "observation": "Three terms matched. The article frames its findings around delivery rather than the precise outcome wording in the claim."
+  },
+  {
+    "id": 728,
+    "targets": [
+      {
+        "key": 36444198,
+        "hits": 4,
+        "k": 8,
+        "min": 3,
+        "pre": 16,
+        "rank": 14
+      }
+    ],
+    "stage": "Ranking",
+    "rank": 14,
+    "research": 0,
+    "counter": 10,
+    "observation": "The title describes subpopulations and inflammatory response. The shorthand in the claim did not contribute enough exact matches."
+  },
+  {
+    "id": 859,
+    "targets": [
+      {
+        "key": 1982286,
+        "hits": 2,
+        "k": 7,
+        "min": 3,
+        "pre": 0,
+        "rank": 0
+      }
+    ],
+    "stage": "Term filter",
+    "rank": 0,
+    "research": 4,
+    "counter": 3,
+    "observation": "The shared identifier and topic were distinctive, but two matches fell short of the required three."
+  },
+  {
+    "id": 873,
+    "targets": [
+      {
+        "key": 1180972,
+        "hits": 2,
+        "k": 5,
+        "min": 2,
+        "pre": 113,
+        "rank": 145
+      },
+      {
+        "key": 3315558,
+        "hits": 2,
+        "k": 5,
+        "min": 2,
+        "pre": 51,
+        "rank": 58
+      },
+      {
+        "key": 19307912,
+        "hits": 1,
+        "k": 5,
+        "min": 2,
+        "pre": 0,
+        "rank": 0
+      },
+      {
+        "key": 27393799,
+        "hits": 1,
+        "k": 5,
+        "min": 2,
+        "pre": 0,
+        "rank": 0
+      },
+      {
+        "key": 29025270,
+        "hits": 2,
+        "k": 5,
+        "min": 2,
+        "pre": 135,
+        "rank": 112
+      }
+    ],
+    "stage": "Ranking",
+    "rank": 58,
+    "research": 0,
+    "counter": 0,
+    "observation": "The reference papers use familial, genetic and adoption terminology. Three of five passed the first filter, with the strongest at rank 58."
+  },
+  {
+    "id": 1049,
+    "targets": [
+      {
+        "key": 12486491,
+        "hits": 2,
+        "k": 7,
+        "min": 3,
+        "pre": 0,
+        "rank": 0
+      }
+    ],
+    "stage": "Term filter",
+    "rank": 0,
+    "research": 6,
+    "counter": 3,
+    "observation": "The claim names a condition and the paper uses related terminology for the underlying mechanism. Only two exact anchors survived."
+  },
+  {
+    "id": 1088,
+    "targets": [
+      {
+        "key": 37549932,
+        "hits": 2,
+        "k": 6,
+        "min": 3,
+        "pre": 0,
+        "rank": 0
+      }
+    ],
+    "stage": "Term filter",
+    "rank": 0,
+    "research": 4,
+    "counter": 3,
+    "observation": "The claim uses a joined identifier. The article hyphenates it, so the literal tokenizer split the identifier."
+  },
+  {
+    "id": 1110,
+    "targets": [
+      {
+        "key": 13770184,
+        "hits": 1,
+        "k": 5,
+        "min": 2,
+        "pre": 0,
+        "rank": 0
+      }
+    ],
+    "stage": "Term filter",
+    "rank": 0,
+    "research": 0,
+    "counter": 0,
+    "observation": "Only one anchor matched the labeled paper. A broad comparative study is hard to retrieve using a narrowly phrased claim."
+  },
+  {
+    "id": 1137,
+    "targets": [
+      {
+        "key": 33370,
+        "hits": 3,
+        "k": 4,
+        "min": 2,
+        "pre": 11,
+        "rank": 11
+      }
+    ],
+    "stage": "Ranking",
+    "rank": 11,
+    "research": 0,
+    "counter": 7,
+    "observation": "The paper uses a different name in its title. Three terms still matched in the index, but the paper landed one place outside ten."
+  },
+  {
+    "id": 1140,
+    "targets": [
+      {
+        "key": 12009265,
+        "hits": 2,
+        "k": 8,
+        "min": 3,
+        "pre": 0,
+        "rank": 0
+      }
+    ],
+    "stage": "Term filter",
+    "rank": 0,
+    "research": 0,
+    "counter": 0,
+    "observation": "The question uses a compound name and dose. The study title uses common vitamin names. Only two topic words matched."
+  },
+  {
+    "id": 1221,
+    "targets": [
+      {
+        "key": 19736671,
+        "hits": 2,
+        "k": 9,
+        "min": 3,
+        "pre": 0,
+        "rank": 0
+      }
+    ],
+    "stage": "Term filter",
+    "rank": 0,
+    "research": 0,
+    "counter": 0,
+    "observation": "A misspelling and a change of grammatical form made the main term hard to align. Only two words matched."
+  },
+  {
+    "id": 1303,
+    "targets": [
+      {
+        "key": 12631697,
+        "hits": 2,
+        "k": 6,
+        "min": 3,
+        "pre": 0,
+        "rank": 0
+      }
+    ],
+    "stage": "Term filter",
+    "rank": 0,
+    "research": 10,
+    "counter": 0,
+    "observation": "The claim and paper use different names for the subject. Only two topic words passed the original term lookup."
+  },
+  {
+    "id": 1370,
+    "targets": [
+      {
+        "key": 2425364,
+        "hits": 4,
+        "k": 5,
+        "min": 2,
+        "pre": 9,
+        "rank": 15
+      }
+    ],
+    "stage": "Ranking",
+    "rank": 15,
+    "research": 0,
+    "counter": 0,
+    "observation": "Four terms matched. Other papers moved ahead during scoring, pushing the target from ninth on the lexical shortlist to fifteenth."
+  },
+  {
+    "id": 1382,
+    "targets": [
+      {
+        "key": 17755060,
+        "hits": 2,
+        "k": 7,
+        "min": 3,
+        "pre": 0,
+        "rank": 0
+      }
+    ],
+    "stage": "Term filter",
+    "rank": 0,
+    "research": 3,
+    "counter": 3,
+    "observation": "British and US spelling differ. A Latin abbreviation and a Greek character also made the same concept look different."
+  }
+]

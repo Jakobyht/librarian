@@ -5,13 +5,24 @@
 <script defer src="evidence-page.js"></script></head>
 <body><main>
 <nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="review.html">Run a blind ranking review ↗</a></nav>
-<p class="kicker">Scientific benchmark · Research index</p>
-<h1>Does search find evidence against a claim?</h1>
-<p class="intro">We searched 105,183 academic records using expert-written claims. We checked whether a paper that experts marked as contradictory appeared in the first ten results.</p>
+<p class="kicker">Scientific benchmark · Fresh claims</p>
+<h1>Can we find opposing evidence for 95% of claims?</h1>
+<p class="intro">We froze the new ranking before running it on 278 held-out SciFact-Open claim IDs. Of these, 105 have a labeled opposing paper. Our target was at least one labeled opposing paper in the first ten countercheck results.</p>
+<div id="corpora" aria-label="Evaluation collection"></div>
+<div id="fresh" aria-live="polite">Loading the comparison…</div>
+<details><summary>What makes this a fresh test?</summary><p>We removed every claim ID and normalized statement seen in our earlier training or development files. The 278 remaining IDs include 105 with opposing evidence and 115 with supporting evidence. Fifteen have both. The directions are scored separately. A hit means an exact match to at least one labeled document ID.</p>
+<p>The larger collection changes the papers available, keeping the claims fixed. The HealthVer check uses a separate set of questions and evidence matched to unique abstracts. Each comparison runs the previous and revised ranking on the same collection. Intervals use the Wilson method and are approximate because some cases share topics or papers.</p>
+<a href="https://github.com/Jakobyht/librarian/blob/main/benchmark/protocol.md">Read the frozen evaluation protocol</a></details>
+<section id="misses"><p class="kicker">Development set · Failure analysis</p><h2>Where the original 18 went</h2>
+<p>Nine cases lost all labeled papers at the word filter. Nine had a target on the shortlist that ranked below tenth. We used these cases to improve search, so they cannot measure generalization.</p>
+<p id="recovered"></p><div id="diagnoses" class="table"></div>
+<p class="note">Select a claim number to inspect it. The original rank is the best target position before final filtering. Filtered means no labeled paper matched enough terms. A dash in a new column means no labeled paper in the first ten. The explanations describe wording differences we observed.</p>
+</section>
+<section id="development"><h2>Replay the development cases</h2>
 <div id="summary" class="summary" role="status">Loading measured results…</div>
 <p id="paired"></p>
 <p><b>What counts as a hit?</b> At least one paper identified by the original annotators. A hit means the paper was retrieved. Deciding what the paper establishes still requires reading it.</p>
-<section><h2>Inspect the misses</h2>
+<h3>Inspect the claims</h3>
 <p>These are benchmark statements, some deliberately false. A paper marked as opposing one claim can support a different formulation.</p>
 <div id="examples"></div>
 <label id="caseLabel" for="case">Claim from the selected group</label><select id="case"></select>
@@ -20,7 +31,7 @@
 <section><h2>Which ranking works better?</h2>
 <p id="comparison"></p>
 <div id="ranking" class="table"></div>
-<p class="note">The word and neutral rankings use the same shortlist. The research ranking includes its display filters. “Find counterevidence” is a separate, narrower search for wording that deserves scrutiny. An absent clue does not rule out contradiction.</p>
+<p class="note">Research search combines literal matches and a second shortlist that allows spelling variants. The countercheck makes room for additional leads outside the main top ten. An absent clue does not rule out contradiction.</p>
 </section>
 <section><h2>How often is a result off topic?</h2>
 <p>We ran the same retrieval code separately on the 171,332-record TREC-COVID collection. Its 50 questions have 66,336 graded relevance judgments. These papers are outside the deployed research index.</p>
@@ -29,12 +40,13 @@
 </section>
 <section id="reliability"><h2>When should we doubt the score?</h2>
 <p id="fit"></p><div id="bins" class="table"></div><p id="negative"></p>
-<p class="note">Estimates apply to the first research result for claims like the labeled SciFact examples with known evidence. They are unreliable for general topics and questions with missing evidence. They give no probability that a claim is true.</p></section>
+<p class="note">We removed these estimates from the main result labels. They apply to the first research result for claims like the labeled SciFact examples with known evidence. They are unreliable for general topics and questions with missing evidence. They give no probability that a claim is true.</p></section>
 <section><h2>Bring your own standard of evidence</h2>
 <p>Specify the observation that would change your mind. Add independently chosen papers, then assess original studies in shuffled order while their ranks are hidden. The review compares the two rankings against your judgments of directness, precision and bias.</p>
 <a href="review.html">Start a ranking review</a>
 </section>
 <section><h2>Data and reproducibility</h2>
+<p><a href="https://aclanthology.org/2022.findings-emnlp.347/">SciFact-Open</a> and <a href="https://aclanthology.org/2021.findings-emnlp.297/">HealthVer</a> supply the fresh evaluations. Download the per-claim ranks for <a href="benchmark/heldout-live.json">the live collection</a>, <a href="benchmark/heldout-open.json">the full collection</a> or <a href="benchmark/heldout-health.json">HealthVer</a>. The larger collections are evaluation data only.</p>
 <p>The <a href="https://aclanthology.org/2020.emnlp-main.609/">SciFact</a> development set supplies 300 claims. We evaluate supporting and opposing evidence separately. The other 112 claims have no labeled evidence. Scientific claims and labels are from Wadden et al., adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. See <a href="engine/NOTICE.txt">data credits</a>.</p>
 <p>We also used <a href="https://ir.nist.gov/covidSubmit/">TREC-COVID</a> via <a href="https://github.com/beir-cellar/beir">BEIR</a>. The same ranking code runs in the browser and the evaluation. The tests exclude the general web catalogs, the encyclopedia and NASA.</p>
 <p><a href="benchmark/scientific.json" download>All SciFact results</a> · <a href="benchmark/graded.json" download>Graded results</a> · <a href="https://github.com/Jakobyht/librarian/blob/main/benchmark/science.cjs">Evaluation code</a> · <a href="bench.html">Earlier Wikipedia test</a></p>

@@ -27,3 +27,12 @@ td,th{font-variant-numeric:tabular-nums}
 td:first-child{width:38%}
 .note{font-size:14px;color:#516960}
 @media(max-width:610px){.summary{grid-template-columns:1fr}.summary div{display:flex;align-items:center;padding:11px 0;gap:14px}.summary strong{font-size:27px;min-width:100px}.summary span{font-size:14px}h2{font-size:29px}nav{margin-bottom:20px}#example{padding:13px}}
+#corpora{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+#diagnoses td{font-size:14px;padding:10px 6px}
+#diagnoses td:first-child{width:auto}
+#diagnoses td:last-child,#diagnoses th:last-child{text-align:left;min-width:220px}
+#diagnoses button{font-size:14px;padding:4px 8px}
+#fresh .summary strong{font-variant-numeric:tabular-nums}
+#fresh .summary div:first-child strong{font-weight:600}
+#diagnoses{max-height:510px;overflow:auto}
+#diagnoses th{position:sticky;top:0;background:#fff}

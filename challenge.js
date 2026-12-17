@@ -51,9 +51,9 @@ function planForm(prev){
  <p id="typeHint" class="fine"></p>
  <label class="field" for="criterion">What observable result would count against it?</label>
  <textarea id="criterion" maxlength="550" required placeholder="Specify the comparison, outcome and any threshold">${esc(values.criterion)}</textarea>
- <label class="field" for="topicTerms">Topic search</label><input id="topicTerms" class="fieldinput" maxlength="220" required value="${esc(values.query)}">
+ <label class="field" for="topicTerms">Topic search</label><input id="topicTerms" class="fieldinput" maxlength="550" required value="${esc(values.query)}">
  <label class="field" for="counterTerms">Search for a counterexample or competing explanation</label>
- <input id="counterTerms" class="fieldinput" maxlength="220" required value="${esc(values.counter)}" placeholder="Try the opposite outcome or a failed replication">
+ <input id="counterTerms" class="fieldinput" maxlength="550" required value="${esc(values.counter)}" placeholder="Try the opposite outcome or a failed replication">
  <p class="fine">Only these two searches go to the catalogs selected below. The claim and criterion stay in your browser.</p>
  <div id="testProviders"></div>
  <p id="badPlan" role="alert" class="warn"></p>
