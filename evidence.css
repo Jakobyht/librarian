@@ -36,3 +36,10 @@ td:first-child{width:38%}
 #fresh .summary div:first-child strong{font-weight:600}
 #diagnoses{max-height:510px;overflow:auto}
 #diagnoses th{position:sticky;top:0;background:#fff}
+#newResults .summary strong{font-variant-numeric:tabular-nums}
+#linkMode{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+#earlier{border-top:2px solid #9db4a9;padding-top:20px}
+#earlier h2{margin-top:8px}
+#loadPool{margin:18px 0}
+input[type=file]{max-width:100%;margin:12px 0}
+#agreement{overflow-wrap:anywhere}

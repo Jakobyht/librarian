@@ -55,15 +55,15 @@ function researchRow(query,r,i,challenge){
  return {provider:'Research index',category:'Academic',kind:'Article',title,doi,url:secure(url),
   date:year?String(year):'',field,author:'',issuer:doi?'OpenAlex':'Semantic Scholar · SciFact',
   excerptProvider:'Indexed title and abstract terms',level:'Abstract index',text:'',
-  research:[{query,rank:i+1,challenge,hit:r.hit,reasons:r.reasons,p:r.p,cos:r.cos,bm:r.bm,score:r.score}]}
+  research:[{query,rank:i+1,challenge,neural:r.neural,context:r.context,hit:r.hit,reasons:r.reasons,p:r.p,cos:r.cos,bm:r.bm,score:r.score}]}
 }
 let pendingIndex;
-async function requestRows(provider,query,route){
+async function requestRows(provider,query,route,question){
  if(provider==='Research index'){
   const stat={provider,query,route,at:new Date().toISOString(),count:0};
   try{
    const challenge=route==='Countercheck';
-   const {main:{results,trace}}=await researchLookup(query,challenge);
+   const {main:{results,trace}}=await researchLookup(query,route==='Meaning'?'meaning':route==='Previous'?'previous':challenge,question);
    const rows=results.map((r,i)=>researchRow(query,r,i,challenge));
    return {s:{...stat,count:rows.length,trace},rows}
   }catch{return {s:{...stat,error:'Academic index failed to load. Retry this search.'},rows:[]}}
@@ -115,9 +115,9 @@ async function combine(batches){
  }
  return Promise.all(Array.from(records,async([key,r])=>({...r,id:await hash(key),revision:await hash([key,r.title,r.date,r.issuer,r.author,r.text,r.retracted,...(r.indexed?[r.indexed.date]:[])])})))
 }
-async function post(path,{query,counter,providers},progress){
+async function post(path,{query,counter,providers,question},progress){
  const groups=await Promise.all(providers.map(async p=>{
-  const main=await requestRows(p,query,path==='/contrast'?'Countercheck':'Topic');
+  const main=await requestRows(p,query,path==='/contrast'?'Countercheck':path==='/meaning'?'Meaning':path==='/previous'?'Previous':'Topic',question);
   if(progress)await progress(main);
   if(path==='/challenge')return [main,await requestRows(p,counter,'Challenge')];
   return [main]

@@ -1,4 +1,6 @@
-# How to falsify a search result
+# Original retrieval and first validation
+
+This page documents the earlier version through d6640f1. See [independent retrieval and the latest evaluation](DISCOVERY.md) for subsequent changes.
 
 [Inspect all 300 claims](https://librarian.opal-bear-1824.chatgpt.site/evidence) · [Judge a ranking](https://librarian.opal-bear-1824.chatgpt.site/review)
 

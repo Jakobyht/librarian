@@ -12,7 +12,7 @@ function save(){
  try{localStorage.setItem(storageKey,JSON.stringify(book))}catch{offline=true}
  if(offline)storageWarning();
 }
-const context=()=>data.plan?"test:"+data.plan.id:JSON.stringify([live?'live':'example',data.query,...(data.sources.some(s=>s.route==='Countercheck')?['countercheck']:[]),data.scopeProviders||data.sources.map(s=>s.provider)]);
+const context=()=>data.plan?"test:"+data.plan.id:JSON.stringify([live?'live':'example',data.query,...data.sources.flatMap(s=>s.trace?.context?[s.trace.context]:s.route==='Meaning'||s.route==='Previous'?[s.route]:[]),...(data.sources.some(s=>s.route==='Countercheck')?['countercheck']:[]),data.scopeProviders||data.sources.map(s=>s.provider)]);
 const project=()=>book[context()]??={notes:{},question:'',answer:''};
 const entry=r=>project().notes[r.revision]??={decision:'Unreviewed',group:'',reason:'',fit:'Unrated',reading:'Unrated',claim:data.plan?.claim||'',checks:[]};
 const count=(rows,pred)=>rows.filter(pred).length;
@@ -21,9 +21,11 @@ const badging=r=>`<span class="badge ${r.category==='Academic'?'':r.category==='
 function explainLookup(){
  const traces=data.sources.filter(s=>s.trace);
  $('trace').hidden=!traces.length;
- $('traceBody').innerHTML=traces.map(({trace:x,query})=>x.research?`
+ $('traceBody').innerHTML=traces.map(({trace:x,query})=>x.meaning?`<p>We compared your query with all ${x.scanned.toLocaleString('en')} records in ${x.ms} ms after loading. The scientific embedding recognized ${x.concepts} terms. This list uses vector similarity alone, so even weak matches may appear.</p>`:x.research?`
+ ${x.scanned?`<p><b>Independent scan</b> · ${x.scanned.toLocaleString('en')} vectors checked, ${x.independent} additional leads. TinyBERT compared the claim with ${x.pairs} titles. We retain seven positions from the earlier countercheck when available, then combine ranks.</p>`:''}
+ ${x.context?`<p>We also interleaved results for “${esc(x.context)}”.</p>`:''}
  <p><b>${esc(query)}</b> · ${x.N.toLocaleString('en')} academic records. Search kept these topic terms <b>${esc(x.anchors.join(', ')||'none')}</b>.</p>
- <p>${x.opposite.length?'Alternative wording included '+esc(x.opposite.slice(0,8).join(', '))+'. ':''}${x.expanded?.length?'We also tried '+esc(x.expanded.slice(0,6).map(t=>t.word+' → '+[...t.others.slice(0,3),...(t.joined?['joined form']:[])].join(', ')).join(' · '))+'. Variants can have different meanings. ':''}The original shortlist held ${x.examined} records. Both rankings finished in ${x.ms} ms after loading. ${x.eligible} passed the general filter. Papers mentioning null results, replication failures, disagreement or an alternative direction get a second look. These cues may refer to a different outcome.</p>`:x.mode?`
+ <p>${x.opposite.length?'Alternative wording included '+esc(x.opposite.slice(0,8).join(', '))+'. ':''}${x.expanded?.length?'We also tried '+esc(x.expanded.slice(0,6).map(t=>t.word+' → '+[...t.others.slice(0,3),...(t.joined?['joined form']:[])].join(', ')).join(' · '))+'. Variants can have different meanings. ':''}The original shortlist held ${x.examined} records. Search finished in ${x.ms} ms after loading. ${x.eligible} passed the general filter. Papers mentioning null results, replication failures, disagreement or an alternative direction get a second look. These cues may refer to a different outcome.</p>`:x.mode?`
  <p><b>${esc(query)}</b> · ${x.N.toLocaleString('en')} local records. The model splits your question into <code>${esc(x.pieces.join(' · '))}</code>.</p>
  <p>Each piece has 128 learned numbers. We add the vectors and scale the result to length one. Its dot product with each stored vector measures similarity. We combine that signal with rare word matches, then screen weak results. ${x.eligible} passed in ${x.ms} ms after loading. Up to 12 are returned. <a href="bench.html#q=${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">Compare broader matches</a></p>`:`
  <p><b>${esc(query)}</b> · ${x.N} indexed science pages and sections, collected ${esc(x.date)}.</p>
@@ -56,7 +58,7 @@ function render(){
  showSummary();
  const shown=items.filter(r=>visible(r,filter));
  const against=data.sources.some(s=>s.route==='Countercheck');
- $('counterInfo').innerHTML=against?`<section class="contrast"><b>Possible challenges to check</b><p>This search mixes language worth checking with topic matches and additional leads outside the main top ten. Opposing findings can lack obvious clues. Read the original to see which outcome the clue describes. A null result alone cannot disprove a claim.</p>${items.length?'':'<p>No candidates passed. The claim remains unresolved.</p>'}<button class="subtle" id="precommit">Set a falsification criterion</button></section>`:'';
+ $('counterInfo').innerHTML=against?`<section class="contrast"><b>Possible challenges to check</b><p>The countercheck mixes possible challenges with topic matches. ${data.sources.some(s=>s.trace?.fallback)?'<b>The local model could not load. Showing the previous search.</b>':data.sources.some(s=>s.trace?.context)?'You included the original question. Its matches alternate with the claim results.':'Open the search details to inspect the independent vector scan.'} Opposing findings can lack obvious clues. Read the original to see which outcome the clue describes. A null result alone cannot disprove a claim.</p>${items.length?'':'<p>No candidates passed. The claim remains unresolved.</p>'}<button class="subtle" id="precommit">Set a falsification criterion</button></section>`:'';
  if($('precommit'))$('precommit').onclick=()=>{
   planForm({query:data.query,claim:data.query});
   for(const b of $('testProviders').querySelectorAll('input'))b.checked=b.value==='Research index'
@@ -76,8 +78,8 @@ function render(){
  ${m.research?`<div class="clue">${m.research.reasons.length?'<b>Check the context</b> · '+esc(m.research.reasons.join(' · ')):'Matched the topic'}</div>`:''}
  ${m.local?`<div class="fine">Local match · cosine ${m.local.cos.toFixed(2)} · BM25 ${m.local.bm25.toFixed(2)}${r.passageId?' · <a href="bench.html#credits">CC BY-SA</a>':''}</div>`:''}
  <p class="limits"><b>Limits</b> ${esc(m.limits.join(' '))}</p>
- <div class="resultTools"><button data-read="true">${data.plan?'Assess source':'Inspect source'}</button><button data-keep="true" aria-pressed="${n.decision==='Keep'}">${n.decision==='Keep'?'Kept ✓':'Keep'}</button>
- <details><summary>Why this rank?</summary><p>${m.useResearch?`Research rank ${m.research.rank}. We combine a literal ranking with a second ranking that allows spelling variants and joined identifiers. Normalized BM25 ${m.research.bm.toFixed(2)}, cosine ${m.research.cos.toFixed(2)}. ${m.research.challenge?'The countercheck mixes challenge clues and topic matches, making room for papers outside the first list.':'Topic ranking keeps both directions eligible.'} The combined catalog uses ${m.researchBase} minus twice the position.`:m.useLocal?`Library score ${m.local.score.toFixed(3)} from normalized BM25 and cosine similarity. We rescale for comparison with the other catalogs.`:`${m.relevance} points for term coverage, ${m.context} for context, ${m.specificity} for a focused title.${r.indexed?` Indexed document ${r.indexed.id} · BM25 plus title weight ${r.indexed.score} (${m.retrieval} points), explanation bonus ${m.explanation}.`:''}`} ${m.penalty?'Preprint adjustment −6. ':''}${flag(r)?'Withdrawal flag overrides the score.':''} Final score ${+m.score.toFixed(2)} points. ${m.title} terms in the title. ${esc(m.hit.join(', '))}${data.plan?' · Best matching search “'+esc(m.terms)+'”':''}</p></details></div>
+ <div class="resultTools"><button data-read="true">${data.plan?'Assess source':'Inspect source'}</button>${m.research?'<button data-compare="true">Check a passage</button>':''}<button data-keep="true"  aria-pressed="${n.decision==='Keep'}">${n.decision==='Keep'?'Kept ✓':'Keep'}</button>
+ <details><summary>Why this rank?</summary><p>${m.useResearch?`Research rank ${m.research.rank}. ${m.research.context?'Retrieved for the additional question.':m.research.neural?`Vector position ${m.research.neural.dense||'outside 32'}. ${m.research.neural.joint?'Query and title position '+m.research.neural.joint+'.':'Vector search only.'}`:'We combine a literal ranking with a second ranking that allows spelling variants and joined identifiers.'} Normalized BM25 ${m.research.bm.toFixed(2)}, cosine ${m.research.cos.toFixed(2)}. ${m.research.challenge?'The countercheck mixes challenge clues and topic matches, making room for papers outside the first list.':'Topic ranking keeps both directions eligible.'} The combined catalog uses ${m.researchBase} minus twice the position.`:m.useLocal?`Library score ${m.local.score.toFixed(3)} from normalized BM25 and cosine similarity. We rescale for comparison with the other catalogs.`:`${m.relevance} points for term coverage, ${m.context} for context, ${m.specificity} for a focused title.${r.indexed?` Indexed document ${r.indexed.id} · BM25 plus title weight ${r.indexed.score} (${m.retrieval} points), explanation bonus ${m.explanation}.`:''}`} ${m.penalty?'Preprint adjustment −6. ':''}${flag(r)?'Withdrawal flag overrides the score.':''} Final score ${+m.score.toFixed(2)} points. ${m.title} terms in the title. ${esc(m.hit.join(', '))}${data.plan?' · Best matching search “'+esc(m.terms)+'”':''}</p></details></div>
  </article>`
  }).join('')||'<p class="empty">No close matches here. Try fewer keywords or select another source.</p>';
 }
@@ -89,6 +91,23 @@ $('rows').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const r=items.find(r=>r.id===b.closest('article').dataset.id);
  if(!r)return;
+ if(b.dataset.compare){
+  $('modal').innerHTML=`<h2>Check a passage</h2><p>${esc(data.query)}</p><p>${link(r.url,r.title)}</p>
+  <label for="passage">Paste an exact passage from this paper</label>
+  <textarea id="passage" rows="6" maxlength="4000"></textarea><p>Local experiment · Only 71 of 221 flags matched a human refutation. Read the original before judging. The text stays in this tab.</p>
+  <button id="analyze" class="solid">Compare wording</button><p id="interpretation" role="status"></p>`;
+  $('dialog').showModal();
+  $('analyze').onclick=async()=>{
+   const p=$('passage').value.trim(),out=$('interpretation');
+   if(!p){out.textContent='Paste a passage first.';return}
+   try{
+    const model=await fetch('engine/screen.json',{credentials:'omit'}).then(r=>r.json());
+    const test=Contrast.check(data.query,p,model);
+    out.textContent=(test.flag?'Possible conflict to check. ':'No conclusion. ')+(test.why.length?test.why.join(' · ')+'. ':'')+'Check the population, comparison and outcome. Silence does not indicate agreement.'
+   }catch{out.textContent='The local comparison could not load.'}
+  };
+  return
+ }
  if(b.dataset.keep){
   const n=entry(r);n.decision=n.decision==='Keep'?'Unreviewed':'Keep';
   retireConclusion();save();render();
@@ -199,9 +218,17 @@ $('localOnly').onclick=()=>{
 function academic(against){
  if(pending)return;
  if(!$('q').value.trim()){$('q').focus();$('notice').textContent='Enter a question or claim first.';return}
- $('search').dataset.academic=against?'counter':'topic';
+ $('search').dataset.academic=typeof against==='string'?against:against?'counter':'topic';
  $('search').requestSubmit()
 }
+$('questionOnly').onclick=()=>{
+ if(pending)return;
+ const q=$('question').value.trim();
+ if(!q){$('question').focus();return}
+ $('q').value=q;
+ academic(false)
+};
+$('meaning').onclick=()=>academic('meaning');
 $('papers').onclick=()=>academic(false);
 $('countercheck').onclick=()=>academic(true);
 $('search').onsubmit=async e=>{
@@ -210,10 +237,10 @@ $('search').onsubmit=async e=>{
  const query=$('q').value.trim(),providers=mode?['Research index']:[...$('providers').querySelectorAll('input:checked')].map(i=>i.value);
  if(!query||!providers.length){$('notice').textContent='Enter search terms and select a catalog.';return}
  if(pending)return;
- setPending(true);$('submit').textContent='Searching…';$('notice').textContent=mode?'Loading the local research index. First use downloads about 28 MB…':'Searching '+providers.length+' catalogs…';
+ setPending(true);$('submit').textContent='Searching…';$('notice').textContent=mode?'Loading local search. First use downloads about '+(mode==='counter'?56:mode==='meaning'?40:28)+' MB…':'Searching '+providers.length+' catalogs…';
  let done=0,preview=false;const early=[];
  try{
-  const d=await post(mode==='counter'?'/contrast':'/search',{query,providers},async batch=>{
+  const d=await post(mode==='counter'?'/contrast':mode==='meaning'?'/meaning':mode==='previous'?'/previous':'/search',{query,providers,question:mode==='counter'?$('question').value.trim():''},async batch=>{
    if(batch.s.trace&&batch.rows.length&&providers.length>1){
     early.push(batch);
     const batches=early.slice(),rows=await combine(batches);
@@ -231,9 +258,9 @@ $('search').onsubmit=async e=>{
 for(const b of $('examples').querySelectorAll('button'))b.onclick=()=>{if(!pending){$('q').value=b.textContent;$('search').requestSubmit()}};
 $('tour').onclick=()=>{if(!pending)openTest({...trial,plan:samplePlan})};
 initTests();
-if(/^#(research|counter)=/.test(location.hash)){
- const counter=location.hash.startsWith('#counter=');
- $('q').value=new URLSearchParams(location.hash.slice(1)).get(counter?'counter':'research').slice(0,550);academic(counter)
+if(/^#(research|counter|previous)=/.test(location.hash)){
+ const counter=location.hash.startsWith('#counter='),previous=location.hash.startsWith('#previous=');
+ $('q').value=new URLSearchParams(location.hash.slice(1)).get(previous?'previous':counter?'counter':'research').slice(0,550);academic(previous?'previous':counter)
 }
 else if(location.hash==='#gravity'){$('q').value='Is gravity a force?';$('search').requestSubmit()}
 else if(location.hash==='#erbil')openTest({...trial,plan:samplePlan});

@@ -200,3 +200,44 @@ test('held-out tallies include missing targets and use distinct top-ten budgets'
   }
  }
 });
+test('the full vector scan can surface a paper outside every supplied keyword list',async()=>{
+ const api=await require('./engine/discovery.cjs')(),claim=scientific.cases.find(c=>c.id===183);
+ const data=await api.candidates(claim.claim),output=require('./engine/discovery.js').rank(data,claim.claim);
+ const target=output.counter[7];
+ assert.equal(output.trace.scanned,105183);
+ assert(target.neural.independent&&target.neural.dense===2);
+ assert(claim.gold.includes(api.docs[target.id][1]));
+ assert(!data.base.results.concat(data.base.plain,data.base.counter,data.base.literal).some(x=>x.id===target.id));
+ assert.deepEqual(output.counter.slice(0,7).map(x=>x.id),data.base.counter.slice(0,7).map(x=>x.id));
+ assert.equal(new Set(output.counter.map(x=>x.id)).size,output.counter.length);
+ const bad=await api.candidates('wqwerty unknown');
+ const guard=require('./engine/input.js');
+ assert.equal(guard(bad.count,bad.best[0].sim,bad.base.results.length+bad.base.counter.length),false);
+ assert.equal(guard(0,.64,0),true)
+});
+test('explicit context interleaves distinct records without expanding the display budget',()=>{
+ const rows=Array.from({length:24},(_,id)=>({id}));
+ const result=require('./engine/discovery.js').withContext(rows.slice(0,12),[rows[0],...rows.slice(12)]);
+ assert.equal(result.length,12);assert.equal(new Set(result.map(x=>x.id)).size,12);
+ assert.deepEqual(result.slice(0,3).map(x=>x.id),[0,1,12]);assert(result[2].context)
+});
+test('the passage screen abstains on null findings and unrelated language',()=>{
+ const screen=require('./engine/contrast.js'),model=require('./engine/screen.json');
+ assert(!screen.check('Walking increases speed','No significant difference in walking speed was observed.',model).flag);
+ assert(!screen.check('Sea levels increase','Book prices decrease.',model).flag)
+});
+test('discovery metrics count identifiable misses and separate scoring rules',()=>{
+ const report=require('./benchmark/discovery.json'),audit=require('./benchmark/health-audit.json');
+ assert.equal(audit.cases.length,109);
+ assert.equal(Object.values(audit.counts).reduce((a,b)=>a+b),109);
+ for(const set of ['fresh','audit','prior','dev']){
+  for(const [name,label] of [['against','Refutes'],['support','Supports']]){
+   const rows=report[set].cases.filter(x=>x.direction===label),g=report[set][name];
+   assert.equal(new Set(rows.map(r=>r.id)).size,g.n);
+   for(const k of ['old','new','normal','dense','cross','context','oldAny','newAny','pool','covered','linked'])
+    assert.equal(rows.filter(x=>x[k]).length,g[k]);
+   assert.equal(g.new-g.old,g.gain-g.loss);
+   assert(rows.every(x=>(!x.new||x.covered&&x.newAny&&x.pool)&&x.new<=10&&x.context<=10&&x.dense<=10))
+  }
+ }
+});

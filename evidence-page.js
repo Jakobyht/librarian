@@ -24,7 +24,7 @@ function render({stats:s,cases},g,misses){
   const p=document.createElement('p');
   p.textContent=c.gold.length?`Labeled ${c.label==='SUPPORT'?'supporting':'contradictory'} · Research rank ${c.rank||'outside ten'} · Countercheck rank ${position(c)||'outside ten'}`:'No evidence label. This claim is excluded from retrieval accuracy.';
   box.append(p);
-  const links=[['Run research search','./#research='+encodeURIComponent(c.claim)],['Run countercheck','./#counter='+encodeURIComponent(c.claim)],...c.gold.map(id=>['Labeled paper '+id,'https://api.semanticscholar.org/CorpusID:'+id])];
+  const links=[['Run research search','./#research='+encodeURIComponent(c.claim)],['Replay previous countercheck','./#previous='+encodeURIComponent(c.claim)],['Run current countercheck','./#counter='+encodeURIComponent(c.claim)],...c.gold.map(id=>['Labeled paper '+id,'https://api.semanticscholar.org/CorpusID:'+id])];
   for(const [text,href] of links){
    const el=document.createElement('a');el.href=href;el.textContent=text;el.target='_blank';el.rel='noopener noreferrer';box.append(el)
   }
@@ -73,3 +73,23 @@ for(const [name,title] of sets){
  const b=document.createElement('button');b.textContent=title;b.onclick=()=>selectCorpus(name,b);$('corpora').append(b)
 }
 $('corpora').firstChild.click();
+
+async function latest(){
+ const [report,audit]=await Promise.all(['discovery','health-audit'].map(k=>fetch('benchmark/'+k+'.json',{credentials:'omit'}).then(r=>r.json())));
+ const a=report.fresh.against;
+ const cell=(number,label)=>`<div><strong>${number}</strong><span>${label}</span></div>`;
+ $('newResults').innerHTML=`<div class="summary">${cell(pct(a.new,a.n),'Current countercheck')}${cell(a.old+' → '+a.new,'Hits out of '+a.n)}${cell(a.context+' / '+a.n,'With the original question')}</div>
+ <p>We needed 98 hits to reach 95%. We gained ${a.gain} cases and lost ${a.loss}. The approximate 95% interval is ${pct(a.ci[0])} to ${pct(a.ci[1])}. Only ${a.covered} claims had a unique document match.</p>
+ <p>On the live collection, the earlier 105 SciFact-Open claims went from ${report.prior.against.old} to ${report.prior.against.new} hits. The new ranking shows no consistent improvement.</p>`;
+ const c=audit.counts;
+ $('breakdown').innerHTML=table(['Earlier countercheck','Cases'],[['No unique paper link',c.unlinked],['Outside both shortlists',c.outside],['Removed before final ranking',c.filter],['Ranked too low',c.rank],['Found only in Research',c['other list']],['Found in countercheck',c.hit]]);
+ const modes=Array.from($('linkMode').children);
+ for(const [i,b] of modes.entries())b.onclick=()=>{
+  modes.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  const suffix=i?'Any':'';
+  $('comparisonTable').innerHTML=table(['Search · top ten','Earlier / 109','New / 103'],[['Previous countercheck','old'],['Current countercheck','new'],['Vector scan alone','dense'],['Question plus claim','context'],['Original question alone · Research','topic']].map(([label,key])=>[label,...[report.audit,report.fresh].map(x=>x.against[key+suffix])]))
+ };
+ modes[0].click();
+ $('stages').innerHTML=table(['Stage','Fresh HealthVer / 103','Prior SciFact-Open / 105'],[['Vector top 100','dense100'],['In combined pool','pool'],['Only added by vectors','unique'],['Title model top ten','cross'],['Current countercheck top ten','new'],['From independent leads in top ten','independentHit']].map(([label,key])=>[label,a[key],report.prior.against[key]]));
+}
+latest().catch(()=>{$('newResults').textContent='New benchmark unavailable. Please reload.'});

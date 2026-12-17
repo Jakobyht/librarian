@@ -28,7 +28,13 @@ function show(){
  $('status').scrollIntoView()
 }
 function finish(){
- $('task').replaceChildren();$('status').textContent='Ranks revealed · '+rows.length+' sources';
+ $('task').replaceChildren();
+ if(plan.blind){
+  $('status').textContent='Independent review complete. The original ranks stay hidden.';
+  const b=document.createElement('button');b.textContent='Download second review';
+  b.onclick=()=>download('second-review.json',{plan,rows});$('report').replaceChildren(b);return
+ }
+ $('compareReviews').hidden=false;$('status').textContent='Ranks revealed · '+rows.length+' sources';
  const judged=rows.filter(x=>x.judgment.grade>=0);
  const against=judged.filter(x=>x.judgment.grade>=2&&x.judgment.direction==='Contradicts');
  const dcg=arr=>arr.slice(0,5).reduce((sum,x,i)=>sum+x.judgment.grade/Math.log2(i+2),0);
@@ -64,7 +70,7 @@ $('protocol').onsubmit=async e=>{
  if(!claim||!criterion||claim===criterion||seeds.some(x=>!/^10\.\d{4,9}\/\S+$/.test(x))){$('status').textContent='Check the claim, criterion and DOI format.';return}
  plan={claim,criterion,seeds,time:new Date().toISOString()};
  const controls=[...$('protocol').elements];
- controls.forEach(x=>x.disabled=true);$('status').textContent='Searching local research records…';
+ $('loadPool').hidden=true;controls.forEach(x=>x.disabled=true);$('status').textContent='Searching local research records…';
  try{
   const pool=new Map();
   for(const [key,counter] of [['normal',false],['challenge',true]]){
@@ -80,11 +86,67 @@ $('protocol').onsubmit=async e=>{
   }
   rows=[...pool.values()];
   if(!rows.length)throw Error('Empty');
-  for(let i=rows.length-1;i>0;i--){
-   const j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]
-  }
+  shuffle();prepareBlind();
   show()
  }catch(err){
-  controls.forEach(x=>x.disabled=false);$('status').textContent=err.message==='Empty'?'No candidates. Include known papers or revise the question.':'Index unavailable. Please retry.'
+  $('loadPool').hidden=false;controls.forEach(x=>x.disabled=false);$('status').textContent=err.message==='Empty'?'No candidates. Include known papers or revise the question.':'Index unavailable. Please retry.'
  }
+};
+
+// Share only the unranked pool. No scores, search routes, timestamps or notes.
+function packet(){
+ return {claim:plan.claim,criterion:plan.criterion,records:rows.map(({title,url})=>({title,url})).sort((a,b)=>a.url.localeCompare(b.url))}
+}
+function download(name,value){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+function prepareBlind(){
+ $('reviewTools').hidden=false;
+ $('packet').onclick=()=>download('blind-pool.json',packet());
+ $('loadPool').hidden=true
+}
+$('poolFile').onchange=async e=>{
+ try{
+  const {claim,criterion,records}=await JSON.parse(await e.target.files[0].text());
+  if(typeof claim!=='string'||typeof criterion!=='string'||!claim.trim()||!criterion.trim()||
+   !Array.isArray(records)||!records.length||records.length>100||new Set(records.map(r=>r.url)).size!==records.length||
+   !records.every(r=>typeof r.title==='string'&&typeof r.url==='string'&&/^https:\/\/(?:doi\.org\/10\.\d{4,9}\/\S+|api\.semanticscholar\.org\/CorpusID:\d+)$/i.test(r.url)))throw Error();
+  plan={claim,criterion,blind:true};
+  rows=records.map(({title,url})=>({title,url}));
+  $('claim').value=claim;$('criterion').value=criterion;
+  for(const x of $('protocol').elements)x.disabled=true;
+  $('loadPool').hidden=true;
+  shuffle();show()
+ }catch{$('status').textContent='Use a valid blind pool file from this review tool.'}
+};
+function shuffle(){
+ for(let i=rows.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]
+ }
+}
+$('peerFile').onchange=async e=>{
+ const output=$('agreement');
+ try{
+  const peer=JSON.parse(await e.target.files[0].text());
+  if(!peer.plan?.blind||peer.plan.claim!==plan.claim||peer.plan.criterion!==plan.criterion||peer.rows.length!==rows.length)throw Error();
+  const lookup=new Map(peer.rows.map(r=>[r.url,r]));
+  let n=0,same=0,grade=0;
+  const differences=[];
+  for(const r of rows){
+   const b=lookup.get(r.url),v=b?.judgment,a=r.judgment;
+   if(!v||r.title!==b.title||![-1,0,1,2,3].includes(v.grade)||!['Supports','Contradicts','Mixed or inconclusive','Outside scope','Unable to assess'].includes(v.direction)||typeof v.basis!=='string'||v.grade>=0&&!v.read)throw Error();
+   if(v.grade<0||a.grade<0)continue;
+   n++;same+=Number(v.direction===a.direction);grade+=Number(v.grade===a.grade);
+   if(v.direction!==a.direction||v.grade!==a.grade)differences.push([r.title,a,v])
+  }
+  output.replaceChildren();
+  const p=document.createElement('p');
+  p.textContent=n?'Both assessed '+n+' of '+rows.length+' papers. Direction agreed on '+same+'/'+n+' and strength on '+grade+'/'+n+'. Ask a third reader to resolve disagreements.':'No jointly assessable papers. Agreement unavailable.';
+  output.append(p);
+  for(const [title,a,v] of differences){
+   const d=document.createElement('details'),h=document.createElement('summary'),p=document.createElement('p');
+   h.textContent=title;p.textContent=[a,v].map(x=>x.direction+' ('+x.grade+') · '+x.basis).join(' / ');d.append(h,p);output.append(d)
+  }
+ }catch{output.textContent='Choose a completed second review for this exact claim, criterion and paper pool.'}
 };

@@ -82,3 +82,21 @@ https://github.com/sarrouti/healthver
 The comparison files contain claim identifiers or row group numbers, evidence
 directions, matching status, derived ranks and counts. We omit the new test
 claim text, passages and temporary comparison indexes.
+
+Independent search and passage comparison
+
+The scientific topics, concepts and dictionary files use latent semantic
+analysis of the same OpenAlex and SciFact posting lists described above.
+No new abstract text is distributed. Search uses the local Potion model
+and these newly fitted features. The screen coefficients use the cited
+HealthVer training split and SciFact training annotations. The new evaluation
+uses HealthVer development data for testing and the earlier test split for
+diagnosis. See DISCOVERY.md for the splits, derived ranks and limitations.
+
+TinyBERT cross-encoder for MS MARCO, cross-encoder/ms-marco-TinyBERT-L2-v2.
+https://huggingface.co/cross-encoder/ms-marco-TinyBERT-L2-v2/tree/81d1926f67cb8eee2c2be17ca9f793c7c3bd20cc
+Original vocab.txt and onnx/model_quint8_avx2.onnx (renamed rank.bin).
+Apache License 2.0. See neural/APACHE-LICENSE.txt.
+ONNX Runtime Web 1.22.0, Microsoft Corporation, MIT.
+https://github.com/microsoft/onnxruntime/tree/v1.22.0
+See neural/ORT-LICENSE.txt and neural/ORT-NOTICES.txt.

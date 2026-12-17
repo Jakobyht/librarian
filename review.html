@@ -7,6 +7,9 @@
 <nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="evidence.html">Scientific benchmark</a></nav>
 <h1>Judge the evidence</h1>
 <p class="intro">Would the strongest evidence come first? Review a shuffled set of papers before revealing their ranks.</p>
+<details id="loadPool"><summary>Review the same papers as a second reader</summary>
+<p>Choose the first reader’s blind pool file. Only the claim, criterion, source titles and links are shared. Your ratings stay local until you download them.</p>
+<label>Blind pool <input type="file" id="poolFile" accept=".json"></label></details>
 <form id="protocol">
 <label for="claim">A precise claim with a measured outcome</label><textarea id="claim" required maxlength="550" rows="2"></textarea>
 <label for="criterion">What observation would weaken it?</label><textarea id="criterion" required maxlength="500" rows="2"></textarea>
@@ -14,5 +17,7 @@
 <p>We pool the first five results from each of the two research searches, add your papers, hide rank and shuffle. Authors and publication details may still be visible in the originals. Search and ratings stay in this tab. Export to keep them.</p>
 <button type="submit">Freeze criteria and start</button>
 </form>
+<div id="reviewTools" hidden><button id="packet">Download blind pool</button><p class="note">Give this file to a second reader for an independent review. It includes your question and criterion. Source identities remain visible. Ranks and notes stay private.</p></div>
 <p role="status" id="status"></p><div id="task"></div><div id="report"></div>
+<section id="compareReviews" hidden><h2>Compare independent judgments</h2><label>Second review <input type="file" id="peerFile" accept=".json"></label><div id="agreement" aria-live="polite"></div></section>
 </main></body></html>

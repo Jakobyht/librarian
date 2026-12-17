@@ -4,7 +4,7 @@
 <meta name="description" content="Find papers, public data and government publications. See each source’s fit and limitations, then open the original.">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="book.svg"><link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="search.css">
-<script defer src="engine/search.js"></script><script defer src="engine/client.js"></script><script defer src="catalog.js"></script><script defer src="trial.js"></script><script defer src="challenge.js"></script><script defer src="desk.js"></script></head>
+<script defer src="engine/search.js"></script><script defer src="engine/contrast.js"></script><script defer src="engine/client.js"></script><script defer src="catalog.js"></script><script defer src="trial.js"></script><script defer src="challenge.js"></script><script defer src="desk.js"></script></head>
 <body class="home">
 <header><div class="wrap bar">
 <a class="brand" href="./"><img src="book.svg" width="38" height="38" alt="">Librarian</a>
@@ -15,9 +15,13 @@
 <section class="top">
 <div id="intro"><img src="book.svg" width="88" height="80" alt=""><h1>Librarian</h1><p>Search research papers, science explanations and public data.</p></div>
 <form id="search" role="search"><div class="input"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Search terms" type="search" id="q" maxlength="550" required autocomplete="off" placeholder="Ask a question or enter keywords" autofocus></div><button id="submit" class="solid">Search</button></form>
-<div class="researchActions"><button type="button" id="papers">Research only</button><button type="button" id="countercheck">Find counterevidence</button><a href="evidence.html">How well does it work?</a></div>
+<div class="researchActions"><button type="button" id="papers">Research only</button><button type="button" id="meaning">Search by meaning</button><button type="button" id="countercheck">Find counterevidence</button><a href="evidence.html">How well does it work?</a></div>
+<details id="questionOption"><summary>Add the original question to a countercheck</summary>
+<label for="question">What question led to this claim?</label>
+<input id="question" type="text" maxlength="550" placeholder="Optional context, used only by Find counterevidence">
+<p>Enter the claim above. We alternate papers found from the claim and this question. Both searches run on this device.</p><button type="button" class="subtle" id="questionOnly">Use this question instead of the claim in Research</button></details>
 <div id="examples"><span>Try</span><button>Is gravity a force?</button><button>Urban heat islands</button><button>Sleep and memory</button><button>Solar energy storage</button></div>
-<div class="settings"><details id="setup"><summary>Search settings</summary><div id="providers"></div><button type="button" class="subtle" id="localOnly">Use local sources only</button><p>Science index, Local library and Research index run on this device. First use downloads about 10 MB for the library and 28 MB for research. Research only and Find counterevidence use just the Research index. Other selected catalogs receive your search terms. Each source returns up to 12 results. Your research notes stay in this browser.</p></details><span id="scope"></span></div>
+<div class="settings"><details id="setup"><summary>Search settings</summary><div id="providers"></div><button type="button" class="subtle" id="localOnly">Use local sources only</button><p>Science index, Local library and Research index run on this device. First use downloads about 10 MB for the library and 28 MB for research. Search by meaning adds about 12 MB and the countercheck adds another 16 MB for its local model. Research only and Find counterevidence use just the Research index. Other selected catalogs receive your search terms. Each source returns up to 12 results. Your research notes stay in this browser.</p></details><span id="scope"></span></div>
 <div role="status" id="notice"></div><div id="storageWarning" role="alert"></div><div id="testSummary"></div>
 </section>
 <div class="desk">

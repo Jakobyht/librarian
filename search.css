@@ -22,3 +22,9 @@ footer{flex-wrap:wrap;gap:12px 24px;text-align:center}
 .contrast p{margin:5px 0}
 .clue a{color:#115944}
 @media(max-width:540px){.researchActions{gap:8px;font-size:13px;justify-content:center}.researchActions button{padding:7px 11px}.home .top{padding-top:7vh}}
+#questionOption{font-size:14px;color:#365b51;margin:12px auto;max-width:680px}
+#questionOption summary{cursor:pointer;color:#175b49}
+.home #questionOption:not([open]){text-align:center}
+#questionOption label{display:block;font-weight:600;margin:12px 0 5px}
+#questionOption input,#passage{box-sizing:border-box;width:100%;border:1px solid #b6cec4;border-radius:8px;padding:12px;font:inherit;background:white}
+#questionOption p{margin:6px 0 16px}

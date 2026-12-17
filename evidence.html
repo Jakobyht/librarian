@@ -5,15 +5,38 @@
 <script defer src="evidence-page.js"></script></head>
 <body><main>
 <nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="review.html">Run a blind ranking review ↗</a></nav>
-<p class="kicker">Scientific benchmark · Fresh claims</p>
+<p class="kicker">Scientific benchmark · Independent semantic retrieval</p>
 <h1>Can we find opposing evidence for 95% of claims?</h1>
+<p class="intro">For each claim, we looked for one paper containing a passage that human reviewers labeled as opposing it. We counted a hit only in the first ten results. The latest test uses 103 new HealthVer claims and 171,332 research records.</p>
+<div id="newResults" aria-live="polite">Loading the frozen comparison…</div>
+<section id="why"><h2>Why did HealthVer score so poorly?</h2>
+<p>HealthVer pairs claims with passages. To test search, we first had to link those passages to documents. Its creators used research questions when collecting evidence. A short claim can leave out the context needed to find the same paper.</p>
+<div id="breakdown" class="table"></div>
+<p>These are the <b>109 original cases</b> before adding the independent scan. In 24 of the 25 unlinked cases, a passage occurred in multiple records. One case had only a short passage. A missing unique match does not establish that the collection lacks the evidence.</p>
+<p>The new test counts a further 103 claims. We use unique document links for the main score. Switch below to accept any record containing the entire matching passage, including duplicate records. The same scoring rule applies to both rankings.</p>
+<div id="linkMode"><button aria-pressed="true">Unique match</button> <button aria-pressed="false">Any passage match</button></div>
+<div class="table" id="comparisonTable"></div>
+<p class="note">The original question is an extra input. It can reflect how the authors selected the evidence. Both contextual searches still return at most ten scored papers. Only 11 of the new opposing claims came from topics absent in the earlier HealthVer test. The countercheck missed all 11.</p></section>
+<section><h2>What did the vector scan contribute?</h2>
+<p>The search compares every paper with your query, even if they share no keywords. One embedding encodes word pieces. A second learns which terms appear together across the collection. TinyBERT reads the claim and shortlisted titles together to help rank them.</p>
+<div class="table" id="stages"></div>
+<p class="note">The combined candidate pool contains more than ten papers. Its score shows how much the final ranking could recover from that pool. TinyBERT sees titles only. Topic similarity and title relevance both leave the direction of a finding unresolved.</p>
+<h3>Can a model flag a contradiction?</h3>
+<p>On 1,907 new claim and passage pairs, the wording screen flagged 221 possible conflicts. Only 71 matched a human refutation. It missed 317 of 388 refutations. Use <b>Check a passage</b> on a research result to inspect wording. The screen has no influence on ranking.</p>
+<h3>Can it find the strongest study?</h3>
+<p>These tests measure retrieval and direction. To assess study quality, <a href="review.html">run an independent review</a>. Two readers can judge the same papers without seeing ranks or each other’s ratings, then compare their judgments.</p>
+<p><a href="benchmark/discovery.json">Download the new results</a> · <a href="benchmark/health-audit.json">Original failure traces</a> · <a href="https://github.com/Jakobyht/librarian/blob/main/benchmark/discovery-plan.md">Frozen protocol</a></p>
+</section>
+<section id="earlier"><p class="kicker">Archive · Previous engine</p>
+<h2>Earlier SciFact-Open benchmark</h2>
+<p>The remaining sections document the earlier version. Replays use its ranking unless you select the current countercheck.</p>
 <p class="intro">We froze the new ranking before running it on 278 held-out SciFact-Open claim IDs. Of these, 105 have a labeled opposing paper. Our target was at least one labeled opposing paper in the first ten countercheck results.</p>
 <div id="corpora" aria-label="Evaluation collection"></div>
 <div id="fresh" aria-live="polite">Loading the comparison…</div>
 <details><summary>What makes this a fresh test?</summary><p>We removed every claim ID and normalized statement seen in our earlier training or development files. The 278 remaining IDs include 105 with opposing evidence and 115 with supporting evidence. Fifteen have both. The directions are scored separately. A hit means an exact match to at least one labeled document ID.</p>
 <p>The larger collection changes the papers available, keeping the claims fixed. The HealthVer check uses a separate set of questions and evidence matched to unique abstracts. Each comparison runs the previous and revised ranking on the same collection. Intervals use the Wilson method and are approximate because some cases share topics or papers.</p>
 <a href="https://github.com/Jakobyht/librarian/blob/main/benchmark/protocol.md">Read the frozen evaluation protocol</a></details>
-<section id="misses"><p class="kicker">Development set · Failure analysis</p><h2>Where the original 18 went</h2>
+</section><section id="misses"><p class="kicker">Development set · Failure analysis</p><h2>Where the original 18 went</h2>
 <p>Nine cases lost all labeled papers at the word filter. Nine had a target on the shortlist that ranked below tenth. We used these cases to improve search, so they cannot measure generalization.</p>
 <p id="recovered"></p><div id="diagnoses" class="table"></div>
 <p class="note">Select a claim number to inspect it. The original rank is the best target position before final filtering. Filtered means no labeled paper matched enough terms. A dash in a new column means no labeled paper in the first ten. The explanations describe wording differences we observed.</p>
