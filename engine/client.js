@@ -1,0 +1,26 @@
+// MIT. The worker receives query text via a local message only.
+'use strict';
+const localLookup=(()=>{
+ let worker,sequence=0;
+ const jobs=new Map();
+ function stop(){
+  worker?.terminate();worker=null;
+  for(const job of jobs.values())job.reject(Error('Local library unavailable'));
+  jobs.clear()
+ }
+ return (query,compare=false)=>new Promise((resolve,reject)=>{
+  if(!worker){
+   worker=new Worker('engine/worker.js');
+   worker.onerror=stop;
+   worker.onmessage=({data})=>{
+    const job=jobs.get(data.id);
+    if(!job)return;
+    jobs.delete(data.id);
+    data.error?job.reject(Error('Local library unavailable')):job.resolve(data)
+   }
+  }
+  const id=++sequence,timeout=setTimeout(stop,30000);
+  jobs.set(id,{resolve:d=>{clearTimeout(timeout);resolve(d)},reject:e=>{clearTimeout(timeout);reject(e)}});
+  worker.postMessage({id,query,compare})
+ })
+})();

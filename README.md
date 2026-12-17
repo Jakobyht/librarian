@@ -4,11 +4,59 @@
 
 Librarian is a browser-based search tool for people who want to read and judge the sources themselves. It queries OpenAlex, Crossref, GOV.UK and data.europa.eu. A result links directly to the original and shows available text, matching terms, source confidence and limitations. Use **Inspect source** to record your own assessment.
 
-## Try the index
+## Try the local library
 
-[Is gravity a force?](https://librarian.opal-bear-1824.chatgpt.site/#gravity) opens a live search. Select **See how this search worked** to see document IDs, term frequencies across the collection, the overlap and local lookup time. To search only the downloaded index, leave just **Science index** selected under **Search settings**.
+[Compare the rankings yourself](https://librarian.opal-bear-1824.chatgpt.site/bench.html) · [Try the gravity question](https://librarian.opal-bear-1824.chatgpt.site/#gravity)
 
-There are two retrieval paths. A small independent science index covers NASA Space Place articles and sections of NASA Science’s overview of forces. Four live catalogs extend the range of topics. Neither path uses a language model. The science index can respond while the other services finish. The independent index has a limited scope and is rebuilt manually. It does not cover the whole web.
+Choose **Search settings → Use local sources only** before searching to keep the query on this device. The default also contacts the four live catalogs. The local library downloads about 10 MB of assets on first use. Neither local engine makes a paid API call.
+
+| Collection | Coverage | What it can tell you |
+| --- | --- | --- |
+| Local library · OpenAlex | 5,199 distinct DOIs across 26 fields | Titles and publication metadata. A lead for further reading. |
+| Local library · Wikipedia | 5,457 distinct titles | One archived passage per article. Check cited originals and current revisions. |
+| Science index · NASA | 92 pages and sections | Selected introductory science explanations. Multiple sections can share one URL. |
+| Live catalogs | Up to 12 records per provider and query | Additional metadata and, when available, abstracts and descriptions. |
+
+These records include many articles from one encyclopedia. Counting them does not establish independent evidence. The paper sample comes from up to 200 highly cited articles per OpenAlex field, restricted to DOI records marked as non-retracted at collection. This favors older and popular work. Citation counts play no role in the local score.
+
+### How the local library works
+
+1. **Prepare once.** [prepare.py](engine/prepare.py) collects public records and compresses the pretrained [Potion Base 4M](https://huggingface.co/minishlab/potion-base-4M) token table. [vectors.cjs](engine/vectors.cjs) embeds the paper titles and each Wikipedia title twice plus its passage once. It saves one 128-number vector per record. The original weights are converted to signed 8-bit values with a per-token scale. Stored document vectors also use signed bytes.
+2. **Load once per worker.** [worker.js](engine/worker.js) fetches public assets, builds a word-to-record index in memory and normalizes the stored vectors. This work runs off the main page thread. Benchmark labels are never loaded by the main search.
+3. **Search on the device.** [semantic.js](engine/semantic.js) splits the question into English word pieces. Each has a fixed learned vector. Add them, then scale the sum to length one. The dot product with a unit document vector is cosine similarity. Higher values mean a closer direction. This simple model loses word order. Opposite claims can be neighbors.
+4. **Combine signals.** The library uses BM25 with k1 = 1.2, b = 0.45 and a title frequency multiplier of 2.5. Divide BM25 by the sum of query term weights, then add 0.65 times cosine similarity. The library compares 10,656 × 128 coordinate pairs per question. That is small enough for an exact scan. At much larger scales the asset download, memory cost and scan time would justify a server-side index.
+5. **Screen weak matches.** See the thresholds in [semantic.js](engine/semantic.js). For example, a two-word query with only one word present needs at least 0.70 cosine. Keep results scoring at least 69% of the leading eligible score, up to 12. For comparison with other catalogs, rescale a library score S to 87 × S / (S + 0.55). A duplicate with a qualifying live match gets the higher score. Shared DOI or URL records merge and withdrawal flags take precedence. Review broader results through **See how this search worked**.
+
+### Measured retrieval
+
+| Method | First | Top 5 | MRR@10 |
+| --- | ---: | ---: | ---: |
+| BM25 | 75.8% | 89.7% | 0.8192 |
+| Embeddings | 61.1% | 79.5% | 0.6918 |
+| Combined | 78.0% | 91.4% | 0.8408 |
+| Combined with the app’s library filters | 74.0% | 83.4% | 0.7823 |
+
+The [benchmark](benchmark/run.cjs) uses real anonymized queries from [Natural Questions](https://aclanthology.org/Q19-1026/) as distributed in [DPR](https://github.com/facebookresearch/DPR). From its NQ development file we took the first positive passage for each distinct article title and its corresponding query. We sorted titles by SHA-256, used the first 200 for development and held out the next 1,000 for this evaluation. This is a custom test on a small collection. The packaged record data contain no benchmark question fields. We did not train the pretrained model or audit its original training data for overlap.
+
+Each query has one known target article in the library. First and Top 5 count hits. MRR@10 averages reciprocal rank, with zero below rank 10. The filtered row runs the provider's final merge and ranking with only Local library enabled. The other rows compare unscreened rankings. Adding embeddings brought 20 additional targets into the top five and displaced 3. Screening reduced the combined count by 80 overall. The test does not measure scientific correctness, scholarly retrieval, open-web coverage, precision on unanswerable questions or the final order after mixing external results.
+
+Run with Node 22 or later. Each [saved record](benchmark/results.json) lists query, title and four ranks in the table order. Zero means absent from the returned 12. The runner compares every rank and the engine and asset hashes.
+
+```sh
+node --test tests.cjs
+node benchmark/run.cjs --dev
+node benchmark/run.cjs
+```
+
+To rebuild, use Python 3.12 with numpy and ijson in a virtual environment. Keep the download cache outside the served directory. An empty cache fetches the pinned model, DPR file and fresh OpenAlex metadata. The latter changes over time. The checked-in files reproduce this benchmark. Use a new evaluation set after tuning against known test cases.
+
+```sh
+python3 engine/prepare.py ../library-cache
+node engine/vectors.cjs
+node benchmark/run.cjs --write
+```
+
+## Science index and live catalogs
 
 ### Follow one query through the code
 
@@ -16,7 +64,7 @@ There are two retrieval paths. A small independent science index covers NASA Spa
 2. [build.cjs](engine/build.cjs) creates [index.json](engine/index.json) in advance. Each word maps to a list of document IDs, frequencies and title flags. A document stores its link, title, issuer, length and a short excerpt. The temporary full-text input stays outside the release.
 3. [search.js](engine/search.js) normalizes common question words, simple English plurals and a small set of word variants. In this snapshot, gravity occurs in 24 documents and force in 18. Their overlap contains 13. Six pass both the coverage and heading tests. A single page contributes at most one section per query.
 4. For each matching term the local index uses BM25 with k1 = 1.2 and b = 0.75. It adds one extra inverse document frequency for a title match. Rare terms are more informative. Repetition adds diminishing value and document length is accounted for. See [Lucene’s BM25 reference](https://lucene.apache.org/core/9_11_0/core/org/apache/lucene/search/similarities/BM25Similarity.html).
-5. [catalog.js](catalog.js) merges exact DOIs or URLs. Queries with up to three meaningful terms require every term. Longer queries require at least 75% rounded up. Catalog results also require a title match or complete coverage for multi-term queries. In paired searches either route can qualify a record. Sources with no qualifying matches can contribute zero results.
+5. [catalog.js](catalog.js) merges exact DOIs or URLs. For NASA and live catalogs, queries with up to three meaningful terms require every term. Longer queries require at least 75% rounded up. Catalog results also require a title match or complete coverage for multi-term queries. In paired searches either route can qualify a record. Sources with no qualifying matches can contribute zero results.
 
 ### How to read the results
 
@@ -34,7 +82,7 @@ node engine/build.cjs ../science-pages.json
 node --test tests.cjs
 ```
 
-The new standalone crawler, index builder and query engine in `engine/` are available under the [MIT license](engine/LICENSE). The license covers these three software files only. Third-party material, including indexed titles and excerpts, retains its original terms. Sources are linked in every record. The existing app, sample records and brand are outside this grant.
+The standalone search software in `engine/` (JS, CJS and Python) and the benchmark runner are available under the [MIT license](engine/LICENSE). See [third-party credits and licenses](engine/NOTICE.txt) for the public data and model. Third-party material, including indexed titles and excerpts, retains its original terms. Sources are linked in every record. The existing app, sample records and brand are outside this grant.
 
 ## Test a claim
 
@@ -48,6 +96,6 @@ Serve the directory with `python3 -m http.server 8000 --bind 127.0.0.1` and open
 
 ## Privacy and limitations
 
-Search terms go directly to selected catalogs, which may apply rate limits and their own data policies. Avoid sensitive queries. Notes and completed tests use this browser's local storage. Export a JSON copy for safekeeping. Clearing browser data removes local reviews. Static hosting provides no shared accounts or synchronized editing.
+Search terms go directly to selected external catalogs, which may apply rate limits and their own data policies. Avoid sensitive queries. Notes and completed tests use this browser's local storage. Export a JSON copy for safekeeping. Clearing browser data removes local reviews. Static hosting provides no shared accounts or synchronized editing.
 
 The result window is limited. Catalog failures are shown, and a successful search cannot establish comprehensive coverage or independent replications.

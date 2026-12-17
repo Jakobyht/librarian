@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=(url,label,cls='')=>/^https:\/\//.test(url||'')? `<a class="${cls}" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(label)}</a>`:'';
-const categories=['Academic','Government','Public data'];
+const categories=['Academic','Government','Public data','Reference'];
 const catalogs=providersList;
 const panel=$('panel'), mobile=matchMedia('(max-width:740px)');
 let live=false, data={items:[],sources:[],query:''}, filter='All', active, items=[], book={}, offline=false;
@@ -19,9 +19,11 @@ const count=(rows,pred)=>rows.filter(pred).length;
 const flag=r=>r.retracted||r.pulled;
 const badging=r=>`<span class="badge ${r.category==='Academic'?'':r.category==='Government'?'gov':'data'}">${esc(r.category==='Academic'?'Academic index':r.category)}</span>`;
 function explainLookup(){
- const traces=data.sources.filter(s=>s.trace&&s.trace.allTerms!==undefined);
+ const traces=data.sources.filter(s=>s.trace);
  $('trace').hidden=!traces.length;
- $('traceBody').innerHTML=traces.map(({trace:x,query})=>`
+ $('traceBody').innerHTML=traces.map(({trace:x,query})=>x.mode?`
+ <p><b>${esc(query)}</b> · ${x.N.toLocaleString('en')} local records. The model splits your question into <code>${esc(x.pieces.join(' · '))}</code>.</p>
+ <p>Each piece has 128 learned numbers. We add the vectors and scale the result to length one. Its dot product with each stored vector measures similarity. We combine that signal with rare word matches, then screen weak results. ${x.eligible} passed in ${x.ms} ms after loading. Up to 12 are returned. <a href="bench.html#q=${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">Compare broader matches</a></p>`:`
  <p><b>${esc(query)}</b> · ${x.N} indexed science pages and sections, collected ${esc(x.date)}.</p>
  <p>Each word points to a list of document IDs. The same number in two lists means both terms appear in that document. We combine common word forms before lookup.</p>
  <div class="postings">${x.lists.map(l=>`<div><b>${esc(l.word)}</b> · ${l.count} matches<br><code>${l.ids.join(' · ')||'No IDs'}${l.count>l.ids.length?' …':''}</code></div>`).join('')}</div>
@@ -52,15 +54,16 @@ function render(){
  const n=entry(r),m=r.match;
  const snip=r.text? r.text.split(' ').slice(0,24).join(' '):'';
  return `<article class="result ${active===r?'selected':''}" data-id="${r.id}">
- <div class="meta">${badging(r)} <span>${esc(r.issuer)}</span> · ${esc(r.indexed?'Science explainer':r.date?.slice(0,4)||'Undated')}</div>
+ <div class="meta">${badging(r)} <span>${esc(r.issuer)}</span> · ${esc(r.category==='Reference'?'Archive':r.indexed?'Science explainer':r.date?.slice(0,4)||'Undated')}</div>
  <h3>${link(r.url,r.title)}</h3>
  ${r.author?`<div class="byline">${esc(r.author)}</div>`:''}
  ${data.plan?`<div class="sourceRoute">${esc([...new Set(r.traces.map(t=>t.route))].join(' + '))} search · ${esc(n.assessment?.finding||'Unassessed')}</div>`:''}
  ${snip?`<p class="snippet">${r.fragment?'… ':''}${esc(snip)}${snip.length<r.text.length||r.truncated?' …':''}</p>`:''}
  <div class="fit"><strong class="${m.confidence}">${m.confidence==='Flagged'?'Flagged':m.confidence+' fit'}</strong> <span>Source confidence · ${m.sourceConfidence}</span><span>${m.n} of ${m.all} terms · ${esc(r.level)}</span></div>
+ ${m.local?`<div class="fine">Local match · cosine ${m.local.cos.toFixed(2)} · BM25 ${m.local.bm25.toFixed(2)}${r.passageId?' · <a href="bench.html#credits">CC BY-SA</a>':''}</div>`:''}
  <p class="limits"><b>Limits</b> ${esc(m.limits.join(' '))}</p>
  <div class="resultTools"><button data-read="true">${data.plan?'Assess source':'Inspect source'}</button><button data-keep="true" aria-pressed="${n.decision==='Keep'}">${n.decision==='Keep'?'Kept ✓':'Keep'}</button>
- <details><summary>Why this rank?</summary><p>${m.relevance} points for term coverage, ${m.context} for context, ${m.specificity} for a focused title.${r.indexed?` Indexed document ${r.indexed.id} · BM25 plus title weight ${r.indexed.score} (${m.retrieval} points), explanation bonus ${m.explanation}.`:''} ${m.penalty?'Preprint adjustment −6. ':''}${flag(r)?'Withdrawal flag overrides the score.':''} Final score ${m.score} points. ${m.title} terms in the title. ${esc(m.hit.join(', '))}${data.plan?' · Best matching search “'+esc(m.terms)+'”':''}</p></details></div>
+ <details><summary>Why this rank?</summary><p>${m.useLocal?`Library score ${m.local.score.toFixed(3)} from normalized BM25 and cosine similarity. We rescale for comparison with the other catalogs.`:`${m.relevance} points for term coverage, ${m.context} for context, ${m.specificity} for a focused title.${r.indexed?` Indexed document ${r.indexed.id} · BM25 plus title weight ${r.indexed.score} (${m.retrieval} points), explanation bonus ${m.explanation}.`:''}`} ${m.penalty?'Preprint adjustment −6. ':''}${flag(r)?'Withdrawal flag overrides the score.':''} Final score ${+m.score.toFixed(2)} points. ${m.title} terms in the title. ${esc(m.hit.join(', '))}${data.plan?' · Best matching search “'+esc(m.terms)+'”':''}</p></details></div>
  </article>`
  }).join('')||'<p class="empty">No close matches here. Try fewer keywords or select another source.</p>';
 }
@@ -98,11 +101,11 @@ function detail(){
  ${flag(r)?'<div class="warn">Index flags this record as withdrawn or retracted. Review disabled.</div>':''}
  ${data.plan?`<div class="fine">${esc([...new Set(r.traces.map(t=>t.route))].join(' + '))} search · <span id="currentFinding">${esc(n.assessment?.finding||'Awaiting your reading')}</span></div>`:''}
  <div class="eyebrow">${esc(r.level)} · ${esc(r.excerptProvider)}</div>
- ${r.text?`<blockquote>${r.fragment?'[…] ':''}${esc(r.text)}${r.truncated?' […]':''}</blockquote><div class="fine">Source wording · ${r.indexed?'indexed page excerpt':r.level==='Abstract'?'abstract only':'description only'}${r.category==='Public data'?' · may be translated':''}. Verify against the original before quoting.</div>`:'<div class="note">I don’t know what this work concludes. Only the title and metadata are available here.</div>'}
+ ${r.text?`<blockquote>${r.fragment?'[…] ':''}${esc(r.text)}${r.truncated?' […]':''}</blockquote><div class="fine">Source wording · ${r.passageId?'archived passage · Wikipedia contributors · CC BY-SA':r.indexed?'indexed page excerpt':r.level==='Abstract'?'abstract only':'description only'}${r.category==='Public data'?' · may be translated':''}. Verify against the original before quoting.</div>`:'<div class="note">I don’t know what this work concludes. Only the title and metadata are available here.</div>'}
  <div class="note"><b>${m.n} of ${m.all} search terms matched</b><p>${esc(m.hit.join(', ')||'No literal terms matched')} · ${m.title} in the title.</p>
- ${r.level==='Title only'?'Read the original before judging relevance.':r.indexed?'Read the explanation in context. Some matched terms may appear beyond this excerpt.':r.category==='Academic'?'Check the study design, sample and uncertainty in the paper. Peer review has not been verified.':r.category==='Government'?'Check the issuing body, scope, effective date and references.':'Check the producer, units, coverage and collection method. The portal may only host the record.'}</div>
+ ${r.passageId?'Follow the cited sources. The live page may have changed since this passage was collected.':r.level==='Title only'?'Read the original before judging relevance.':r.indexed?'Read the explanation in context. Some matched terms may appear beyond this excerpt.':r.category==='Academic'?'Check the study design, sample and uncertainty in the paper. Peer review has not been verified.':r.category==='Government'?'Check the issuing body, scope, effective date and references.':'Check the producer, units, coverage and collection method. The portal may only host the record.'}</div>
  ${testReading(r,n)}<details><summary>Provenance &amp; assumptions</summary>
- <p>${r.indexed?'Indexed from NASA. The date of the crawl can differ from publication.':r.category==='Academic'?'Classed as academic by bibliographic index. Some indexed pieces may be commentary.':r.category==='Government'?'Government label follows GOV.UK publication. Authorship can differ.':'Classed as public data by catalog. Government authorship is unconfirmed.'}</p>
+ <p>${r.passageId?'Wikipedia passage '+esc(r.passageId)+' from Dense Passage Retrieval. The title links to the current article and its edit history. <a href="bench.html#credits">Attribution and license</a>':r.indexed?'Indexed from NASA. The date of the crawl can differ from publication.':r.category==='Academic'?'Classed as academic by bibliographic index. Some indexed pieces may be commentary.':r.category==='Government'?'Government label follows GOV.UK publication. Authorship can differ.':'Classed as public data by catalog. Government authorship is unconfirmed.'}</p>
  <p>Visible words are a proxy for relevance. Nothing here establishes that a finding is true. Text is normalized for spacing and markup.</p>
  ${r.doi?'<p>DOI · '+esc(r.doi)+'</p>':''}
  <p>${r.traces.map(t=>link(t.url,(t.route?t.route+' · ':'')+t.provider+' · rank '+t.rank)).join('<br>')}</p>
@@ -142,12 +145,14 @@ $('method').onclick=()=>{
  const kept=items.filter(r=>entry(r).decision==='Keep'),groups=new Set(kept.map(r=>entry(r).group.trim()).filter(Boolean));
  modal(`<h2>How ranking works</h2>
  <p>Fit describes the match to your query. Source confidence describes how much the catalog lets you verify. Check the original before relying on its conclusions.</p>
- <p><b>Filter before ranking.</b> Short queries of up to three meaningful terms require all of them. Longer ones require 75%, rounded up. Catalog records need a title match or all terms in the available text for a multi-term query. Science pages require a title match as well. This can miss relevant work with different vocabulary.</p>
+ <p><b>Filter live catalogs and NASA.</b> Short queries of up to three meaningful terms require all of them. Longer ones require 75%, rounded up. Catalog records need a title match or all terms in the available text for a multi-term query. Science pages require a title match as well. This can miss relevant work with different vocabulary.</p>
  <p><b>Find pages quickly.</b> The science index maps each term to page IDs. BM25 gives more weight to uncommon terms, adjusts for document length and makes each extra repetition matter less. Matching a heading adds weight. We display one section per science page per query.</p>
- <p><b>Combine results.</b> Up to 55 points for term coverage, 20 for title coverage, 6 for a focused title and 10 for metadata. Indexed science explanations get up to 9 points from the index score plus 18 for short queries or common question forms. A labeled preprint loses 6. Withdrawal flags override ranking.</p>
+ <p><b>Local library.</b> Search 5,199 paper titles and 5,457 Wikipedia passages on your device. The library adds 0.65 times cosine similarity to BM25 divided by the sum of query term weights. A title occurrence counts 2.5 times. Short partial matches need at least 0.70 cosine. Longer questions can match a distinctive subset. Results under 69% of the leading eligible score drop out. See <a href="bench.html">examples and test results</a>.</p>
+ <p>For comparison across catalogs, we convert a library score S to 87 × S / (S + 0.55). This preserves local order. A duplicate with a qualifying live match gets the higher score. These are design choices. Similarity cannot tell whether two claims agree.</p>
+ <p><b>Other results.</b> Up to 55 points for term coverage, 20 for title coverage, 6 for a focused title and 10 for metadata. Indexed science explanations get up to 9 points from the index score plus 18 for short queries or common question forms. A labeled preprint loses 6. Withdrawal flags override ranking.</p>
  <p><b>Fit and trust.</b> High fit requires every term, at least 84 points, text, an outlet and a date or indexed source. Source confidence is capped at moderate. Both labels describe retrieval signals. Check the original for scientific validity and contrary evidence.</p>
  <p>Claim tests use the better match across the two searches that returned a source. Either search can yield opposing evidence. Citation totals and direction of findings have no weight.</p>
- <p>Each source can return up to 12 results. The science index runs locally. Each other selected catalog receives the original terms. Notes and readings stay in your browser until you export them.</p>
+ <p>Each source can return up to 12 results. The science index and library run locally. Each selected external catalog receives the original terms. Notes and readings stay in your browser until you export them.</p>
  ${data.sources.length?`<h3>Coverage</h3>
  <p>${data.sources.reduce((a,s)=>a+s.count,0)} retrieved · ${items.length} distinct records · ${count(items,r=>!!r.text)} with text</p>
  <p>${kept.length} kept · ${groups.size} groups named by you · ${count(kept,r=>!entry(r).group.trim())} kept without a group. Independent studies remain unknown.</p>
@@ -170,20 +175,26 @@ function download(name,text,type){
 $('export').onclick=()=>download('librarian-review.json',JSON.stringify({version:3,mode:live?'live':data.plan&&!data.plan.demo?'restored test':'saved example',...data,
  ...(data.plan?{coverage:coverage(data),conclusion:project().conclusion||null,previousConclusions:project().previousConclusions||[]}:{}),
  items:items.map(r=>({...r,judgment:entry(r)})),question:project().question,answer:project().answer,
- assumptions:[data.plan?'Retrieval route does not establish evidence direction':'Literal term overlap proxies relevance','Catalog is a classification signal only','Exact DOI or URL deduplication','Study independence unknown','Up to 12 records per provider per query','Software assesses catalog text only']},null,2),'application/json');
+ assumptions:[data.plan?'Retrieval route does not establish evidence direction':'Term overlap and local vector similarity proxy relevance','Catalog is a classification signal only','Exact DOI or URL deduplication','Study independence unknown','Up to 12 records per provider per query','Software assesses catalog text only']},null,2),'application/json');
 $('providers').innerHTML=catalogs.map(p=>`<label><input type="checkbox" checked value="${esc(p)}"> ${esc(p)}</label>`).join('');
+$('localOnly').onclick=()=>{
+ for(const box of $('providers').querySelectorAll('input'))box.checked=['Science index','Local library'].includes(box.value)
+};
 $('search').onsubmit=async e=>{
  e.preventDefault();
  const query=$('q').value.trim(),providers=[...$('providers').querySelectorAll('input:checked')].map(i=>i.value);
  if(!query||!providers.length){$('notice').textContent='Enter search terms and select a catalog.';return}
  if(pending)return;
  setPending(true);$('submit').textContent='Searching…';$('notice').textContent='Searching '+providers.length+' catalogs…';
- let done=0,preview=false;
+ let done=0,preview=false;const early=[];
  try{
   const d=await post('/search',{query,providers},async batch=>{
    if(batch.s.trace&&batch.rows.length&&providers.length>1){
-    const first={query,scopeProviders:providers,at:batch.s.at,sources:[batch.s],items:await combine([batch])};
-    load(first,true);preview=true;
+    early.push(batch);
+    const batches=early.slice(),rows=await combine(batches);
+    if(batches.length===early.length){
+     load({query,scopeProviders:providers,at:batch.s.at,sources:batches.map(b=>b.s),items:rows},true,preview);preview=true
+    }
    }
    $('notice').textContent=`Checked ${++done} of ${providers.length} sources…`
   });

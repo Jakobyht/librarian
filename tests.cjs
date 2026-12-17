@@ -63,3 +63,43 @@ test('the trace distinguishes intersection, eligibility and duplicate sections',
  assert(x.trace.eligible<=x.trace.allTerms);
  assert.equal(new Set(x.rows.map(r=>r.url.split('#')[0])).size,x.rows.length)
 })
+const {libraryRow}=require('./catalog.js');
+const library=require('./engine/vectors.cjs')();
+test('the local library contains distinct identifiers from all 26 fields',()=>{
+ const papers=library.docs.filter(d=>d.doi);
+ assert.equal(new Set(papers.map(d=>d.field)).size,26);
+ assert.equal(new Set(papers.map(d=>d.doi)).size,5199);
+ assert.equal(new Set(library.docs.filter(d=>d.pid).map(d=>d.title)).size,5457);
+ assert.equal(library.docs.length,10656);
+});
+test('embedding has unit length and the model loses word order',()=>{
+ const a=library.model.embed('earth orbits sun'),b=library.model.embed('sun orbits earth');
+ assert.equal(a.length,128);assert(Math.abs(Math.hypot(...a)-1)<1e-5);
+ assert(a.every((v,i)=>Math.abs(v-b[i])<1e-6));
+ assert.deepEqual(library.model.tokens('Is gravity a force?'),['is','gravity','a','force','?']);
+});
+test('empty questions and implausible terms do not get padded with nearest neighbors',()=>{
+ for(const q of ['','is the','wqwerty unknown','xyzabc12344423'])assert.equal(library.search(q).results.length,0);
+});
+test('NASA explanations stay ahead of reference passages, which carry a limitation',async()=>{
+ const query='Is gravity a force?',science=engine.lookup(index,query).rows;
+ const rows=library.search(query).results.map(r=>libraryRow(query,{...r,doc:library.docs[r.id]}));
+ const items=await combine([{s:{route:'Topic',provider:'Science index'},rows:science},{s:{route:'Topic',provider:'Local library'},rows}]);
+ const ranked=rankRecords(eligibleRecords({query,items}));
+ assert.deepEqual(ranked.slice(0,2).map(x=>x.title),science.slice(0,2).map(x=>x.title));
+ const ref=ranked.find(r=>r.title==='Free fall');
+ assert.equal(ref.match.sourceConfidence,'Limited');
+ assert.match(ref.match.limits[0],/archive/i);
+ assert(!ranked.some(r=>/border|weapons|out.of.court/i.test(r.title)))
+});
+test('local challenge matches keep independent scores when duplicated',async()=>{
+ const doc={title:'Shared entry',pid:'1',text:'background'};
+ const batches=['Topic','Challenge'].map((route,i)=>({s:{provider:'Local library',route},rows:[
+  libraryRow(i?'opposing':'proposed',{doc,id:1,score:i+1,cos:.8,bm25:4})
+ ]}));
+ const items=await combine(batches);
+ assert.equal(items.length,1);assert.equal(items[0].local.length,2);
+ const [x]=rankRecords({query:'proposed',counter:'opposing',items});
+ assert.equal(x.match.terms,'opposing');
+ assert.equal(x.match.local.score,2)
+});

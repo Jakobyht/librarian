@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Search benchmarks · Librarian</title>
+<link rel="icon" href="book.svg"><link rel="stylesheet" href="bench.css">
+<script defer src="engine/client.js"></script><script defer src="bench.js"></script></head>
+<body><main>
+<nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="./">Back to search</a></nav>
+<h1>What did search find?</h1>
+<p class="intro">1,000 real Google questions. For each one, we checked the rank of one known Wikipedia article among 10,656 local records.</p>
+<div class="table"><table><thead><tr><th>Method</th><th>First</th><th>Top five</th><th>MRR@10</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<p id="delta"></p>
+<details><summary>How to read this test</summary>
+<p>We used <a href="https://aclanthology.org/Q19-1026/">Natural Questions</a> via <a href="https://github.com/facebookresearch/DPR">DPR</a>. We took the first positive passage per distinct article, sorted the articles by a hash of the title and set aside separate questions for development (200) and evaluation (1,000). The search code sees only the documents.</p>
+<p>The expected article is always present. Another source may also be useful. This design makes retrieval easier than searching the open web. It measures article retrieval. It cannot measure truth, scientific quality, relevance of papers, or how often unrelated results appear for questions with no answer.</p>
+<p>“First” and “Top five” count how often the expected title appeared in those positions. MRR@10 averages 1 divided by the rank, counting zero below tenth place. The first three rows rank freely. The last applies the library’s relevance filters. NASA and live catalogs are outside this test.</p>
+<a href="benchmark/results.json" download>Download all ranks and data hashes</a> · <a href="https://github.com/Jakobyht/librarian/tree/main/benchmark">Run the benchmark</a></details>
+<section id="compare"><h2>Compare a question</h2>
+<p>Try your own wording or pick a real test case. This comparison runs on your device. It includes broader matches that the main search hides.</p>
+<div id="cases"></div>
+<form><label for="q">Question</label><textarea rows="2" id="q" maxlength="220" required></textarea><button type="submit">Compare rankings</button></form>
+<p id="status" role="status"></p><div id="output"></div>
+</section>
+<section id="credits"><h2>Where the records came from</h2>
+<p><b>5,199 paper titles.</b> A snapshot of highly cited articles with DOIs across 26 <a href="https://help.openalex.org/access/snapshot/">OpenAlex</a> fields. Selection favors older and popular literature. The local index only knows the metadata.</p>
+<p><b>5,457 reference articles.</b> Excerpts by Wikipedia contributors, via the DPR archive. Titles link to the current article and its history. Passages are shortened, with repeated headings removed. The benchmark queries come from Google Natural Questions. Adapted text and question data are available under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
+<p><b>Local model.</b> <a href="https://huggingface.co/minishlab/potion-base-4M">MinishLab Potion Base 4M</a> with 128 dimensions, stored at reduced precision. See <a href="engine/NOTICE.txt">credits and licenses</a>.</p>
+</section></main></body></html>

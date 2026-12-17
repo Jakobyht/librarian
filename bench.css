@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+body{margin:0;color:#193b32;background:#fff;font:16px/1.55 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{width:min(920px,92%);margin:0 auto 80px}
+nav,nav a,form,#cases{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{justify-content:space-between;margin:22px 0 46px}
+nav a:first-child{font:600 24px Georgia,serif;text-decoration:none}
+a,summary{color:#115944}
+h1,h2{font:500 clamp(38px,6vw,60px)/1.07 Georgia,serif;letter-spacing:-.04em;margin:0 0 16px}
+h2{font-size:34px}
+p{max-width:76ch;color:#425650}
+.intro{font-size:20px;max-width:60ch}
+.table{overflow:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;border-bottom:1px solid #d5e0dc;padding:13px 10px}
+th:first-child,td:first-child{text-align:left}
+tbody tr:nth-child(3){background:#e8f5ee}
+tbody tr:last-child{font-weight:600}
+section{margin-top:34px;border-top:1px solid #c9d8d0;padding-top:28px}
+button,summary{cursor:pointer;font-weight:600}
+button{color:#145944;background:#f1f7f4;padding:9px 14px;border:1px solid #c2d6ca;border-radius:20px;font:inherit;font-size:14px}
+form{margin-top:16px}
+label{position:absolute;clip-path:inset(100%)}
+textarea{flex:1;min-width:min(100%,360px);font:inherit;padding:12px;border:1px solid #a2b9ae;border-radius:12px}
+form button{background:#115944;color:white;font-weight:600;padding:12px 18px;border-radius:25px}
+#cases{gap:7px}
+#output{overflow-wrap:anywhere}
+#output details{background:#f3f8f6;padding:14px;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ol{padding-left:24px}
+li{padding-bottom:10px;font-size:15px}
+small{display:block;color:#546a61;font-variant-numeric:tabular-nums}
+.match{font-weight:bold;background:#e6f4ce}
+h3{margin:20px 0 8px}
+code{font-size:14px}
+#credits{font-size:15px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}td,th{font-size:13px;padding:10px 4px}nav{margin:16px 0 32px}.intro{font-size:17px}form button{width:100%}}
