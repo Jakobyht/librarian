@@ -161,3 +161,28 @@ async function federatedTest(){
  $('real').onclick=()=>activate(true);$('inverse').onclick=()=>activate(false);activate(true)
 }
 federatedTest().catch(()=>{$('fedSummary').textContent='Federated results unavailable. Please reload.'});
+
+async function survivalTest(){
+ const [report,reader]=await Promise.all(['results','reader'].map(name=>fetch('benchmark/deep/'+name+'.json',{credentials:'omit'}).then(r=>r.json())));
+ const labels=['5,000','500','100','30','10'];
+ function activate(mode){
+  const {stats:s,cases}=report[mode],final=s.stages[4];
+  for(const b of $('deepChoices').children)b.setAttribute('aria-pressed',String(b.dataset.run===mode));
+  $('deepNote').textContent=({health:'80 previously unused HealthVer claims across 34 familiar topics.',healthQuestion:'The same 80 claims, with their original research questions supplied.',trial:'60 synthetic reversals of held-out trial findings. These reuse words from the source.'})[mode]+' Each bar counts claims with at least one labeled opposing paper.';
+  $('funnel').innerHTML=s.stages.map((n,i)=>'<div class="cut"><b>'+labels[i]+'</b><div class="bar"><span style="width:'+pct(n,s.n)+'"></span></div><span>'+n+' / '+s.n+'</span><strong>'+pct(n,s.n)+'</strong></div>').join('')+'<p class="note">Papers kept per query · the vertical line marks 95%</p>';
+  $('deepOutcome').textContent='The final ten kept a target for '+final+' of the '+s.stages[0]+' claims that had one in 5,000. Across all '+s.n+' claims, '+s.papers[4]+' of '+s.targets+' known opposing claim–paper matches survived. We needed hits for '+s.required+' claims to reach 95%.';
+  $('deepCompare').innerHTML=table(['Method','First 5,000','First ten'],[['Claim terms',s.wide,s.base],['Passage meaning alone',s.dense,s.dense10],...(mode==='healthQuestion'?[['Question terms',s.askWide,s.ask]]:[]),['Combined',s.stages[0],final]]);
+  $('deepChange').textContent='Compared with the first ten from claim terms alone, the combined method gained '+s.lexicalChange[0]+' and lost '+s.lexicalChange[1]+'.'+(s.support?' Among '+s.support+' claims with linked supporting papers, '+s.both+' had evidence on both sides in ten.':'');
+  $('inspectDeep').replaceChildren(...cases.map(c=>new Option(c.id+' · '+(c.top.length?'hit at #'+c.top[0]:c.hits[0]?'lost after '+labels[c.hits.findLastIndex(Boolean)]:'outside pool'),c.id)));
+  $('inspectDeep').onchange=()=>{
+   const r=cases.find(x=>x.id===$('inspectDeep').value);
+   $('deepTrace').textContent=r.total+' known opposing '+(r.total===1?'paper':'papers')+'. Remaining after each cut, from 5,000 to ten · '+r.hits.join(' → ')+'. '+(r.top.length?'Final positions · '+r.top.join(', ')+'.':'No target in ten.')
+  };
+  $('inspectDeep').onchange()
+ }
+ $('deepChoices').onclick=e=>{if(e.target.dataset.run)activate(e.target.dataset.run)};
+ activate('health');
+ const a=reader.claim.stats,b=reader.context.stats;
+ $('secondReader').innerHTML='<p>On 40 further claims we kept five papers and let a local language model reconsider the other five slots among 30 candidates. It gained '+a.gained+' and lost '+a.lost+' with the claim alone. With the original question, it gained '+b.gained+' and lost '+b.lost+'.</p><div class="table">'+table(['Input','Before','After'],[['Claim',a.before+' / 40',a.after+' / 40'],['With question',b.before+' / 40',b.after+' / 40']])+'</div><p>On 349 supplied passage pairs, the reader identified 58 of 196 labeled refutations. It also called 22 other passages contradictory.</p>'
+}
+survivalTest().catch(()=>{$('funnel').textContent='Deep search results unavailable. Please reload.'});

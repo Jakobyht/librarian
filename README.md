@@ -4,6 +4,12 @@
 
 Librarian is a browser-based search tool for people who want to read and judge the sources themselves. It queries OpenAlex, Crossref, GOV.UK and data.europa.eu. A result links directly to the original and shows available text, matching terms, source confidence and limitations. Use **Inspect source** to record your own assessment.
 
+## From 5,000 candidates to ten
+
+[Try Deep search](https://librarian.opal-bear-1824.chatgpt.site/deep) · [Explore the cuts](https://librarian.opal-bear-1824.chatgpt.site/evidence) · [Architecture and reproduction](DEEP.md)
+
+Follow the same papers from 5,000 through 500, 100, 30 and ten. Filter by title or identifier to inspect what was dropped. On 80 unused HealthVer claims the final ten contained a known opposing paper 13 times, or 37 with the original question. On 60 synthetic trial reversals the search found 58, tied with term matching. This is a research aid and provides no verdict.
+
 ## Search across sources
 
 [Try federated search](https://librarian.opal-bear-1824.chatgpt.site/federated) · [Architecture, provider setup and reproduction](FEDERATION.md) · [Results and individual ranks](https://librarian.opal-bear-1824.chatgpt.site/evidence)

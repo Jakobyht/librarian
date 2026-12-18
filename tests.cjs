@@ -378,3 +378,61 @@ test('federated report enforces cohort membership, first 50 hits and provider av
   assert(cases.every(c=>c.rank.academic<=c.pool&&c.unavailable.length===0))
  }
 });
+const deep=require('./engine/deep.js'),sig=require('./engine/signatures.js');
+test('the 128-dimensional signature distinguishes identical, orthogonal-bit and opposite signs',()=>{
+ const mean=new Float32Array(128),a=sig.encode(mean.map(()=>1),mean);
+ assert.equal(sig.match(a,a,0),128);
+ assert.equal(sig.match(a,sig.encode(mean.map(()=>-1),mean),0),0);
+ assert.equal(sig.match(a,sig.encode(mean.map((v,i)=>i%2?1:-1),mean),0),64)
+});
+test('deep semantic retrieval admits a paper even with zero lexical candidates',()=>{
+ const one=new Float32Array(128).fill(1),bits=new Uint32Array(128+4*4);
+ sig.encode(one,new Float32Array(128),bits,128+4*3);
+ const idx={docs:[['First','a'],['Second','b']],segments:2,search:()=>({rows:[]})};
+ const shard=deep.setup(idx,new Uint32Array([0,2,4]),bits.buffer,()=>null);
+ const r=deep.retrieve([shard],{embed:()=>one},'unmatched');
+ assert.equal(r.lex.length,0);assert.equal(r.semantic[0].key,'b');
+ assert.equal(deep.pool(r)[0].key,'b')
+});
+test('the deployed 105,183-paper index yields strictly nested, unique candidate sets',()=>{
+ const fs=require('node:fs'),z=require('node:zlib'),idx=require('./engine/passages.cjs')();
+ const load=file=>{const b=z.gunzipSync(fs.readFileSync(__dirname+'/engine/windows/'+file+'.bin'));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)};
+ const sh=deep.setup(idx,new Uint32Array(load('starts')),load('signatures'),()=>null);
+ const p=fs.readFileSync(__dirname+'/engine/potion.bin');
+ const enc=require('./engine/semantic.js').encoder(require('./engine/vocab.json'),p.buffer.slice(p.byteOffset,p.byteOffset+p.byteLength));
+ const q='Sleep improves memory',other='Does sleep improve memory recall in older adults?';
+ const initial=deep.retrieve([sh],enc,q);
+ const pool=deep.pool(initial,deep.retrieve([sh],enc,other));
+ const a=deep.refine(pool,enc,q,other,require('./engine/stance.json'));
+ let prev;
+ for(const [i,group] of [pool,a.five,a.hundred,a.thirty,a.ten].entries()){
+  const keys=new Set(group.map(x=>x.key));assert.equal(keys.size,group.length);assert.equal(keys.size,[5000,500,100,30,10][i]);
+  if(prev)assert([...keys].every(k=>prev.has(k)));prev=keys
+ }
+ assert(a.ten.some(r=>r.positions.claim===1));assert(a.ten.some(r=>r.positions.question===1))
+});
+test('null findings are never flagged solely as a challenge',()=>{
+ const s=require('./engine/stance.js').check('sleep improves memory','There was no significant difference in memory after sleep.',require('./engine/stance.json'));
+ assert(s.zero);assert(!s.lead)
+});
+test('all deep search losses and aggregate results replay from case ranks',()=>{
+ const d=require('./benchmark/deep/results.json');
+ for(const name of ['prior','priorQuestion','health','healthQuestion','trial']){
+  const {cases,stats}=d[name];
+  assert.equal(new Set(cases.map(c=>c.id)).size,stats.n);
+  for(let i=0;i<5;i++){
+   assert.equal(cases.filter(r=>r.hits[i]).length,stats.stages[i]);
+   assert.equal(cases.reduce((v,r)=>v+r.hits[i],0),stats.papers[i]);
+   assert(cases.every(c=>c.hits[i]<=(i?c.hits[i-1]:c.total)))
+  }
+  assert(cases.every(c=>c.top.length===c.hits[4]&&c.top.every(x=>x>=1&&x<=10)));
+  assert.equal(stats.lexicalChange[0]-stats.lexicalChange[1],stats.stages[4]-stats.base)
+ }
+ const reader=require('./benchmark/deep/reader.json');
+ for(const arm of [reader.claim,reader.context]){
+  assert.equal(arm.cases.length,40);
+  assert(arm.cases.every(c=>!d.health.cases.some(x=>x.id===c.id)));
+  assert.equal(arm.stats.gained-arm.stats.lost,arm.stats.after-arm.stats.before);
+  assert.equal(arm.cases.filter(c=>c.after).length,arm.stats.after)
+ }
+});

@@ -1,0 +1,16 @@
+#context{margin-top:16px}
+#cost,.note,#stageNote{color:#49685c}
+#claim,#filter{font-size:16px}
+.tabs,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tabs button{font-variant-numeric:tabular-nums;flex:1}
+.tabs button[aria-pressed=true]{color:white;background:#105c45}
+#filter{border:1px solid #aac2b8;border-radius:20px;flex:1;min-width:190px;padding:8px 14px}
+#stageNote{margin:12px 0}
+#list .trace{font-variant-numeric:tabular-nums;line-height:1.75}
+#list article{padding:18px 0}
+#list p{margin:8px 0}
+article .meta{font-weight:550}
+#list article details{margin-bottom:0}
+#list .cue{background:#fff3dd;color:#674416;padding:10px 12px}
+#list .trace span{display:inline-block;margin-right:10px}
+@media(max-width:520px){.tabs{gap:4px}.tabs button{padding:9px 5px;font-size:15px}#filter{width:100%}.tools label{width:100%}}

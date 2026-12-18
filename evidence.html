@@ -5,9 +5,30 @@
 <script defer src="evidence-page.js"></script></head>
 <body><main>
 <nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="review.html">Run a blind ranking review ↗</a></nav>
-<p class="kicker">Scientific benchmark · Federated search</p>
+<p class="kicker">Scientific benchmark · Deep search</p>
 <h1>Did we find a paper that challenges the claim?</h1>
-<div id="federation">
+<div id="survival">
+<p class="intro">How often does an opposing paper survive the cut from 5,000 candidates to ten? Our goal was 95% of claims. Only the synthetic trial test reached it, and simple word matching did just as well there.</p>
+<div id="deepChoices"><button data-run="health">Claim alone</button><button data-run="healthQuestion">With question</button><button data-run="trial">Reversed trials</button></div>
+<p id="deepNote"></p>
+<div id="funnel" aria-live="polite">Loading the five cuts…</div>
+<p id="deepOutcome"></p>
+<p><a href="deep.html">Try Deep search ↗</a></p>
+<details><summary>Inspect a claim or a missed paper</summary>
+<label for="inspectDeep">Choose a claim ID</label><select id="inspectDeep"></select><p id="deepTrace"></p></details>
+<details><summary>What did the different methods add?</summary>
+<div class="table" id="deepCompare"></div><p id="deepChange"></p>
+<p>On the 34 earlier claims, searching by the original question alone found 33 targets in 5,000 and 11 in ten. Combining the question and claim found 31 and 11. The smaller list lost much of the available evidence.</p></details>
+<details><summary>Did the second reader save any evidence?</summary>
+<div id="secondReader"></div>
+<p>The initial screen flagged 7 of 371 human-labeled opposing passages and six supporting ones in a separate set of 692 pairs. Its small ranking bonus changed no top-ten hits. The second reader is an offline experiment. Neither model is reliable enough to rule a paper out.</p></details>
+<details><summary>Collections, labels and limitations</summary>
+<p>For HealthVer we searched 171,332 TREC-COVID records. The 80 claim texts were unused, but all shared annotated evidence with older splits. Forty have multiple acceptable opposing records. The original question gives extra context. It may also reflect how the benchmark was collected.</p>
+<p>For the trial test, we reversed the direction of 60 held-out findings. We searched 109,645 distinct records from the public library and Evidence Inference. These synthetic claims share vocabulary with the target articles. Neither benchmark establishes scientific quality or the truth of a claim.</p>
+<p>These are local tests. Brave and Perplexity had no verified free allocation. The public deep search uses 105,183 records and 30,455 available abstract previews. The offline test could read all available indexed abstracts. Its hit rates are not estimates for arbitrary web searches.</p>
+<p><a href="https://github.com/Jakobyht/librarian/blob/main/DEEP.md">Protocol and reproduction</a> · <a href="benchmark/deep/results.json">All cuts and case scores</a> · <a href="benchmark/deep/reader.json">Second reader</a></p></details>
+</div>
+<section id="federation"><p class="kicker">Previous study · Federated search</p><h2>Did combining academic catalogs help?</h2>
 <p class="intro">We searched PubMed, Crossref, OpenAlex and the local library. We counted a hit when one of the first 50 candidates matched a known opposing paper by DOI, PMID or PMCID.</p>
 <div id="fedSummary" aria-live="polite">Loading the two independent tests…</div>
 <p><strong>Brave and Perplexity were unavailable.</strong> Neither had a verified free API allocation. This run measures academic search only. It cannot tell us how much web search would add.</p>
@@ -26,7 +47,7 @@
 <p>The local search uses the public 105,183 records. The engine merges source identifiers, counts each provider only once per paper, then uses term overlap and a local embedding to rank the candidates. The topic-only run omits two extra searches. Comparing the two tests the combined effect of extra requests and contrary wording.</p>
 <p id="fedProviders"></p>
 <p><a href="https://github.com/Jakobyht/librarian/blob/main/FEDERATION.md">Protocol and reproduction</a> · <a href="benchmark/federation/results.json">Per-claim ranks</a> · <a href="https://aclanthology.org/2021.findings-emnlp.297/">HealthVer</a> · <a href="https://github.com/jayded/evidence-inference">Evidence Inference</a></p>
-</details></div>
+</details></section>
 <section><p class="kicker">Previous study · Passage search</p><h2>Did passage search improve recall?</h2>
 <p class="intro">We tested 128 previously unused HealthVer claims. Each search got the same number of candidate papers as before, between 40 and 56. Our goal was a hit for 95% of claims.</p>
 <div id="recall" aria-live="polite">Loading the matched comparison…</div>

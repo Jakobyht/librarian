@@ -114,3 +114,12 @@ Optional MedCPT model downloaded separately on request
 https://huggingface.co/ncbi/MedCPT-Cross-Encoder
 https://huggingface.co/SigmaHealth/MedCPT-Cross-Encoder-onnx/tree/5a709d7ae171ec590f48649bd305945a742dd8cd
 No biomedical model weights are bundled. See PASSAGES.md for evaluation sources.
+
+Deep search
+windows/signatures.bin contains 128-bit centered sign vectors produced locally
+using the Potion encoder credited above. It includes a numeric centering vector
+and signatures for titles and segments. It contains no new raw abstracts.
+stance.json contains fitted coefficients from HealthVer and the Evidence
+Inference annotations. The optional offline reader uses a separate download
+of cross-encoder/nli-distilroberta-base. Its weights are not bundled.
+See DEEP.md for sources, evaluation limitations and reproduction.

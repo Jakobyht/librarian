@@ -51,3 +51,11 @@ input[type=file]{max-width:100%;margin:12px 0}
 #recall{margin-bottom:20px}
 #federation tbody tr:nth-child(3){background:transparent}#federation tbody tr:last-child{background:#e8f5ee}#fedCase{margin-top:8px}#cohorts{display:flex;flex-wrap:wrap;gap:7px}
 #federation h2{margin-top:30px}
+#deepChoices{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 16px}
+#funnel{padding:10px 0 0;margin-top:18px;border-block:1px solid #d5e0dc}
+.cut{display:grid;grid-template-columns:58px 1fr 70px 72px;gap:12px;align-items:center;padding:11px 0;font-variant-numeric:tabular-nums}
+.cut>.bar{width:100%;margin:0;height:14px;max-width:none}
+.cut>span,.cut>strong{text-align:right}
+.cut:last-of-type{background:#edf6f1}
+#survival label{margin:12px 0 5px}
+@media(max-width:550px){.cut{grid-template-columns:40px 1fr 54px 60px;gap:6px;font-size:14px}#deepChoices button{font-size:14px;padding:8px 11px}}

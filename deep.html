@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep search · Librarian</title><meta name="referrer" content="no-referrer">
+<link rel="icon" href="book.svg"><link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="passages.css"><link rel="stylesheet" href="deep.css">
+<script defer src="deep-page.js"></script></head>
+<body><main>
+<nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="evidence.html">See the retrieval tests ↗</a></nav>
+<p class="caps">Deep search · 105,183 papers</p>
+<h1>From 5,000 leads to ten papers</h1>
+<p class="intro">Enter a claim. Add the research question to recover details the claim leaves out. You can inspect every paper that fell out of the shortlist.</p>
+<form id="search">
+<div class="query"><input id="claim" type="search" aria-label="Scientific claim" placeholder="Enter a claim" maxlength="440" required><button id="submit" type="submit">Search</button></div>
+<div id="context"><label for="question">Original research question <span class="note">· optional</span></label>
+<input id="question" type="text" maxlength="440" placeholder="Which population, comparison or outcome matters?"></div>
+<div id="starters">Try <button id="sample" type="button">Sleep and memory</button></div>
+<p id="cost">The first search downloads about 56 MB. The query and rankings stay on this device. <a href="federated.html">Search live catalogs instead</a></p>
+</form>
+<p id="status" role="status"></p>
+<section id="results" hidden>
+<div class="tabs" id="cuts" aria-label="Inspect candidate stages"></div>
+<p id="stageNote"></p>
+<div class="tools"><input type="search" id="filter" aria-label="Filter titles or paper identifiers" placeholder="Filter titles or paper IDs">
+<label><input id="lost" type="checkbox"> Only papers outside the ten</label></div>
+<p id="matches" class="note" aria-live="polite"></p>
+<details id="details"><summary>How were these selected?</summary>
+<p>We compare your claim to short passages using both shared terms and compact embeddings. The 500 and 100 cuts reward agreement and title matches. The 30 and ten cuts use a closer reading where text is available. We protect early word matches from both inputs. A shift in rank does not establish a paper’s quality.</p>
+<p id="coverage"></p>
+<p>Read the original paper for the comparison, outcome and limitations. The experimental screen missed most known refutations. Treat a prompt to inspect a passage as a suggestion. The absence of a prompt tells you little.</p>
+</details>
+<div id="list"></div><button id="more" type="button">Show more papers</button>
+</section>
+<footer><a href="review.html">Review the evidence</a><a href="engine/NOTICE.txt">Data and models</a><a href="https://github.com/Jakobyht/librarian/blob/main/DEEP.md">Reproduce the test</a></footer>
+</main></body></html>
