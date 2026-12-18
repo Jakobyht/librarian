@@ -22,7 +22,7 @@ We replayed the old search and checked the first stage where a qualifying paper 
 | Eligible but dropped | 25 | The target survived ranking and ran out of slots. |
 | In the pool | 21 | A human-labeled opposing paper could be ranked further. |
 
-Only five of the misses had a target at vector ranks 33 to 100. The previous cutoff was 32. Widening that cutoff alone could rescue at most five of the 82 misses. The combined search recovered 16 of the 25 dropped at the last stage. Passage search alone found 36 claims, the combination found 40, gaining 20 and losing one. These 103 cases informed design decisions.
+Only five of the misses had a target at vector ranks 33 to 100. The previous cutoff was 32. Widening that cutoff alone could rescue at most five of the 82 misses. Of the 25 dropped at the last stage, passage search alone recovered 16 and the combination recovered 15. The combination kept 20 earlier hits, recovered two filtered cases and three outside the word shortlists. Passage search alone found 36 claims, the combination found 40, gaining 20 and losing one. These 103 cases informed design decisions.
 
 ## Fresh claims at the same budget
 

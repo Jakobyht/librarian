@@ -309,3 +309,13 @@ test('published passage results reproduce paired counts and rank cutoffs',()=>{
   assert.equal(cases.filter(x=>x.rank&&x.rank<=50).length,stats.all.top50)
  }
 });
+test('separate passage-only recoveries from combined recoveries after truncation',()=>{
+ const {cases}=require('./benchmark/passages/audit.json');
+ const previous=require('./benchmark/passages/results.json').development.cases.filter(r=>r.direction==='Refutes');
+ const byID=new Map(previous.map(r=>[r.id,r]));
+ const dropped=cases.filter(x=>x.stage==='truncated').map(x=>byID.get(x.id));
+ assert.equal(dropped.length,25);
+ assert.equal(dropped.filter(r=>r.passage).length,16);
+ assert.equal(dropped.filter(r=>r.mixed).length,15);
+ assert.equal(cases.filter(x=>x.stage==='found'&&byID.get(x.id).mixed).length,20)
+});
