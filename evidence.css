@@ -43,3 +43,9 @@ td:first-child{width:38%}
 #loadPool{margin:18px 0}
 input[type=file]{max-width:100%;margin:12px 0}
 #agreement{overflow-wrap:anywhere}
+#budgets{display:flex;flex-wrap:wrap;gap:7px}
+#budgetResult{background:#f1f7f3;border-radius:12px;padding:4px 18px;margin-top:16px}
+.bar{height:13px;border-radius:8px;position:relative;background:#d5e4dc}
+.bar span{display:block;height:100%;background:#116047;border-radius:8px;transition:width .2s ease-out}
+.bar:after{position:absolute;content:"";left:95%;top:-4px;bottom:-4px;border-left:2px solid #954b33}
+#recall{margin-bottom:20px}

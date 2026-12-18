@@ -5,11 +5,41 @@
 <script defer src="evidence-page.js"></script></head>
 <body><main>
 <nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="review.html">Run a blind ranking review ↗</a></nav>
-<p class="kicker">Scientific benchmark · Independent semantic retrieval</p>
-<h1>Can we find opposing evidence for 95% of claims?</h1>
-<p class="intro">For each claim, we looked for one paper containing a passage that human reviewers labeled as opposing it. We counted a hit only in the first ten results. The latest test uses 103 new HealthVer claims and 171,332 research records.</p>
+<p class="kicker">Scientific benchmark · Passage search</p>
+<h1>Did we find a paper that challenges the claim?</h1>
+<p class="intro">We tested 128 previously unused HealthVer claims. Each search got the same number of candidate papers as before, between 40 and 56. Our goal was a hit for 95% of claims.</p>
+<div id="recall" aria-live="polite">Loading the matched comparison…</div>
+<a href="passages.html">Search inside abstracts ↗</a>
+<section id="losses"><h2>Why did the old pool find only 21 of 103?</h2>
+<p>We replayed every miss on the earlier development set. The first three rows describe different points where the keyword search lost a paper. The vector scan did not rescue these cases.</p>
+<div class="table" id="failureTable"></div>
+<p class="note">Five missed targets were in vector positions 33 to 100. Only the first 32 were used. This overlaps the stages above. A duplicate passage can occur under several IDs, so a failed unique link need not mean the paper was missing.</p>
+<p>Combining 15 earlier candidates with the strongest matching segments raised development hits from 21 to 40. We then froze the method and switched to the new claims above. This recovered 16 of the 25 targets dropped at the last step.</p>
+<label for="trace">Inspect an earlier claim by ID</label> <select id="trace"></select>
+<p id="traceDetail" aria-live="polite"></p>
+</section>
+<section id="coverage"><h2>How much does the reading budget matter?</h2>
+<p>Change the size of a shortlist built from passages alone. The comparison above also includes earlier research leads.</p>
+<div id="budgets" aria-label="Candidate count"></div><div id="budgetResult" aria-live="polite"></div>
+<h3>What if the original question is available?</h3>
+<div id="inputs" class="table"></div>
+<p class="note">The original question supplies context the claim may omit. It may also reflect how the benchmark authors chose sources. The broader rule accepts any record with the complete matching passage. Both controls keep the candidate budget fixed.</p>
+</section>
+<section id="reading"><h2>Correct paper, correct passage?</h2>
+<div id="medicalStats"></div>
+<p>A related passage can describe background or a different outcome. Check the original. The reranker performed worse here, so it remains optional. MedCPT orders existing candidates by relevance and cannot recover documents missing from the pool.</p></section>
+<section id="transfer"><h2>Does it transfer to other subjects?</h2>
+<div id="external" class="table"></div>
+<p>The climate task requires refuting evidence. The other two measure source retrieval. PubMedQA questions often resemble paper titles. We removed titles from its search index. All three are closed tests with different collection sizes.</p>
+<p class="note"><a href="https://arxiv.org/abs/2012.00614">Climate-FEVER</a> · 5,240 sentences. <a href="https://aclanthology.org/D19-1259/">PubMedQA</a> · 1,000 abstract contexts. <a href="https://aclanthology.org/2021.naacl-main.365/">QASPER</a> · 19,710 body paragraphs.</p>
+<details><summary>How independent was this test?</summary><p>We excluded prior evaluation claim texts and claims used to fit the earlier classifier. Each new opposing claim shares at least one annotated passage with an earlier split. No evidence labels or previous claim-to-paper links went into ranking. These are new wordings on familiar topics. The test corpus contains 171,332 TREC-COVID records and differs from the public 105,183-paper collection.</p></details>
+<p><a href="benchmark/passages/results.json">Per-claim results</a> · <a href="benchmark/passages/audit.json">103 traces</a> · <a href="https://github.com/Jakobyht/librarian/blob/main/benchmark/passages/plan.md">Frozen protocol</a></p>
+</section>
+<section id="semantic"><p class="kicker">Previous study · Independent semantic retrieval</p>
+<h2>How did the earlier countercheck perform?</h2>
+<p class="intro">For each claim, we looked for one paper containing a passage that human reviewers labeled as opposing it. We counted a hit only in the first ten results. This earlier test used 103 HealthVer claims and 171,332 research records.</p>
 <div id="newResults" aria-live="polite">Loading the frozen comparison…</div>
-<section id="why"><h2>Why did HealthVer score so poorly?</h2>
+</section><section id="why"><h2>Why did HealthVer score so poorly?</h2>
 <p>HealthVer pairs claims with passages. To test search, we first had to link those passages to documents. Its creators used research questions when collecting evidence. A short claim can leave out the context needed to find the same paper.</p>
 <div id="breakdown" class="table"></div>
 <p>These are the <b>109 original cases</b> before adding the independent scan. In 24 of the 25 unlinked cases, a passage occurred in multiple records. One case had only a short passage. A missing unique match does not establish that the collection lacks the evidence.</p>

@@ -1,5 +1,7 @@
 # Independent retrieval and falsification
 
+See [passage retrieval](PASSAGES.md) for the later audit of these 103 cases and a new evaluation.
+
 [Run the benchmark explorer](https://librarian.opal-bear-1824.chatgpt.site/evidence) · [Frozen protocol](benchmark/discovery-plan.md) · [Per-claim results](benchmark/discovery.json) · [Earlier system](RESEARCH.md)
 
 ## Search architecture

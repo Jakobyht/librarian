@@ -241,3 +241,71 @@ test('discovery metrics count identifiable misses and separate scoring rules',()
   }
  }
 });
+const segments=require('./engine/segments.js'),mixPassages=require('./engine/mix.js');
+test('passage boundaries handle decimals, whitespace and very long sentences',()=>{
+ const text='First sentence with 1.25 units. Second! '+Array(130).fill('Measurement').join(' ');
+ const parts=segments.split(text);
+ assert.equal(parts.length,5);assert.equal(parts[0],'First sentence with 1.25 units.');
+ assert.equal(parts.join(' '),text);assert(parts.every(s=>s.split(' ').length<=64));
+ assert.deepEqual(segments.split('Second! lowercase continues.'),['Second! lowercase continues.']);
+ assert.equal(segments.split('  ').length,0)
+});
+test('candidate budgets preserve early leads and avoid duplicates',()=>{
+ const a=Array.from({length:48},(_,i)=>i);
+ const b=[1,4,0,9,65,66,66,71];
+ const mixed=mixPassages(a,b);
+ assert.deepEqual(mixed.slice(0,15),a.slice(0,15));
+ assert.equal(mixed.length,48);assert.equal(new Set(mixed).size,48);
+ assert.deepEqual(mixed.slice(15,18),[65,66,71]);assert.deepEqual(mixPassages(a,[]),a)
+});
+test('local passage index covers the entire live corpus and fields are not inferred',()=>{
+ const idx=require('./engine/passages.cjs')();
+ assert.equal(idx.docs.length,105183);assert.equal(idx.segments,889091);
+ const res=idx.search('sleep and memory');
+ const top=idx.matches(res,res.rows.slice(0,10));
+ assert(top[0].hit.includes('sleep')&&top[0].hit.includes('memory'));
+ assert(top.every(r=>r.flags===0&&r.at>0));
+ assert.equal(idx.search('wqwertyz').rows.length,0);
+ const extra=idx.search('sleep and memory',['adults','','','recall']);
+ assert(extra.rows.some(r=>r.flags&1));assert(extra.rows.some(r=>r.flags&8));
+ assert(extra.rows.every(r=>!(r.flags&6)));
+ assert.deepEqual(idx.search('sleep and memory').rows.slice(0,10),res.rows.slice(0,10));
+ assert.equal(new Set(res.rows.map(r=>r.id)).size,res.rows.length)
+});
+test('all public previews have an explicit CC BY marker and original DOI',()=>{
+ const z=require('node:zlib'),fs=require('node:fs');
+ const rows=JSON.parse(z.gunzipSync(fs.readFileSync(__dirname+'/engine/windows/open.bin')));
+ assert.equal(rows.length,30455);
+ assert(rows.every(([id,license,text])=>license==='cc-by'&&academic.docs[id][3]&&academic.docs[id][1].startsWith('10.')&&!text.includes('@')));
+ assert(new Set(rows.map(r=>r[0])).size===rows.length)
+});
+test('the 103 earlier cases have exclusive failure stages',()=>{
+ const {cases,counts}=require('./benchmark/passages/audit.json');
+ assert.equal(new Set(cases.map(r=>r.id)).size,103);
+ for(const [stage,n] of Object.entries(counts))assert.equal(cases.filter(r=>r.stage===stage).length,n);
+ assert.equal(cases.filter(x=>x.stage!=='found'&&x.dense).length,5);
+ assert.equal(cases.filter(x=>x.duplicateHit).length,35);
+ assert.equal(counts.found,21)
+});
+test('published passage results reproduce paired counts and rank cutoffs',()=>{
+ const report=require('./benchmark/passages/results.json');
+ for(const label of ['Refutes','Supports']){
+  const rows=report.fresh.cases.filter(x=>x.direction===label);
+  const a=report.fresh.stats[label];
+  assert.equal(new Set(rows.map(r=>r.id)).size,a.n);
+  for(const field of ['mixed','old','context','med']){
+   assert(rows.every(x=>x[field]>=0&&x[field]<=x.budget&&(!x[field]||x.covered)));
+  }
+  for(const [field,k] of [['previous10','original'],['med10','med'],['before10','mixed']]){
+   assert.equal(rows.filter(x=>x[k]>0&&x[k]<=10).length,a[field])
+  }
+  assert.equal(rows.filter(x=>x.mixed).length,a.mixed);
+  assert.equal(rows.filter(x=>x.old).length,a.old);
+  assert.equal(a.gains-a.losses,a.mixed-a.old);
+  for(const [cut,n] of Object.entries(a.curve))assert.equal(rows.filter(x=>x.depth&&x.depth<=Number(cut)).length,n)
+ }
+ for(const key of ['climate','pubmed','qasper']){
+  const {cases,stats}=report[key];
+  assert.equal(cases.filter(x=>x.rank&&x.rank<=50).length,stats.all.top50)
+ }
+});

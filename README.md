@@ -8,11 +8,17 @@ Librarian is a browser-based search tool for people who want to read and judge t
 
 [Scientific benchmark](https://librarian.opal-bear-1824.chatgpt.site/evidence) · [Blind ranking review](https://librarian.opal-bear-1824.chatgpt.site/review) · [Method, limits and reproduction](RESEARCH.md)
 
-[Current architecture and results](DISCOVERY.md) · [Frozen test plan](benchmark/discovery-plan.md)
+[Search passages](https://librarian.opal-bear-1824.chatgpt.site/passages) · [Passage architecture and reproduction](PASSAGES.md) · [128-claim protocol](benchmark/passages/plan.md)
+
+**Search passages** searches 889,091 abstract segments locally. Enable **Include earlier research leads** to combine it with the older candidate pool. On 128 unused HealthVer claims this raised opposing-paper recall from 33 to 43 hits at equal budgets. Adding the original question reached 77. Only 98 targets could be uniquely linked. No paid inference is involved.
+
+### Earlier countercheck
+
+[Countercheck architecture and results](DISCOVERY.md) · [Frozen test plan](benchmark/discovery-plan.md)
 
 Enter a claim. **Research only** searches titles and abstract terms from 100,000 distinct OpenAlex DOIs across 26 fields and 5,183 SciFact records. **Search by meaning** compares the query with every record independently of keyword overlap. **Find counterevidence** combines earlier leads, this scan and a local title reranker. The first download is about 28 MB for Research, 40 MB for meaning or 56 MB for the full countercheck. The local routes do not need an API key.
 
-On 103 new HealthVer claims, the previous countercheck recovered a linked opposing paper in the first ten for 12 claims. The revision found 13. Adding the original question as a separate input found 26. The earlier SciFact-Open comparison fell from 84 to 83 of 105. The new ranking does not show a reliable overall improvement. The optional wording check makes frequent errors. Verify the paper before deciding what it establishes.
+On the earlier 103 HealthVer claims, the previous countercheck recovered a linked opposing paper in the first ten for 12 claims. The revision found 13. Adding the original question as a separate input found 26. The earlier SciFact-Open comparison fell from 84 to 83 of 105. The new ranking does not show a reliable overall improvement. The optional wording check makes frequent errors. Verify the paper before deciding what it establishes.
 
 ## Try the original local library
 

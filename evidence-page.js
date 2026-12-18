@@ -93,3 +93,45 @@ async function latest(){
  $('stages').innerHTML=table(['Stage','Fresh HealthVer / 103','Prior SciFact-Open / 105'],[['Vector top 100','dense100'],['In combined pool','pool'],['Only added by vectors','unique'],['Title model top ten','cross'],['Current countercheck top ten','new'],['From independent leads in top ten','independentHit']].map(([label,key])=>[label,a[key],report.prior.against[key]]));
 }
 latest().catch(()=>{$('newResults').textContent='New benchmark unavailable. Please reload.'});
+
+async function passageTest(){
+ const [report,audit]=await Promise.all(['results','audit'].map(n=>fetch('benchmark/passages/'+n+'.json',{credentials:'omit'}).then(r=>r.json())));
+ const a=report.fresh.stats.Refutes,b=report.fresh.stats.Supports;
+ const metric=(v,title)=>'<div><strong>'+v+'</strong><span>'+title+'</span></div>';
+ $('recall').innerHTML=`<div class="summary">${metric(pct(a.mixed,a.n),'Candidate recall')}${metric(a.old+' → '+a.mixed,'Hits out of '+a.n)}${metric(a.context+' / '+a.n,'With original question')}</div>
+ <p>We gained ${a.gains} and lost ${a.losses} cases. A hit means at least one candidate contained a uniquely linked opposing passage. Only ${a.covered} claims had such a link. For 29 others, matching text appeared under multiple IDs. One lacked a qualifying match. Even perfect ranking could reach only ${pct(a.covered,a.n)}. We needed 122 hits.</p>
+ <details><summary>Uncertainty and supporting evidence</summary><p>We resampled ${a.topics} whole topics to keep related claims together. The approximate 95% interval for the improvement runs from ${(100*a.delta95[0]).toFixed(1)} to ${(100*a.delta95[1]).toFixed(1)} percentage points. For supporting evidence, hits changed from ${b.old} to ${b.mixed} of ${b.n}.</p></details>`;
+ const c=audit.counts;
+ $('failureTable').innerHTML=table(['Earlier search stage','Cases'],[['Outside both word shortlists',c.outside],['Cut before the final ranking',c.filtered],['Ranked but dropped from the pool',c.truncated],['No unique link',c.unlinked],['Found',c.found]]);
+ const traces=report.development.cases.filter(r=>r.direction==='Refutes');
+ const labels={outside:'Outside shortlists',filtered:'Filtered out',truncated:'Dropped from pool',unlinked:'No unique link',found:'Found'};
+ for(const [stage,label] of Object.entries(labels)){
+  const group=document.createElement('optgroup');group.label=label;
+  for(const row of audit.cases.filter(x=>x.stage===stage))group.append(new Option('#'+row.id+' · '+label,row.id));
+  $('trace').append(group)
+ }
+ $('trace').onchange=()=>{
+  const id=$('trace').value,r=audit.cases.find(x=>x.id===id),v=traces.find(x=>x.id===id);
+  $('traceDetail').textContent=labels[r.stage]+'. '+(v.covered?
+    'Vector rank in first 100: '+(r.dense||'outside 100')+'. Passage-only rank in first 5,000: '+(v.depth||'outside 5,000')+'. ':
+    'The evidence could not be tied to a single paper. ')+
+    'With '+v.budget+' candidates, the earlier pool '+(v.old?'found':'missed')+' the target and the combined pool '+(v.mixed?'found':'missed')+' it.'+(v.mixedAny&&!v.mixed?' The combined pool did include a matching copy.':'')
+ };
+ $('trace').onchange();
+ for(const [budget,hits] of Object.entries(a.curve)){
+  const button=document.createElement('button');button.textContent=Number(budget).toLocaleString('en');
+  button.onclick=()=>{
+   for(const b of $('budgets').children)b.setAttribute('aria-pressed',String(b===button));
+   $('budgetResult').innerHTML=`<p><b>${hits} of ${a.n} claims · ${pct(hits,a.n)}</b> within the first ${button.textContent} papers.</p><div class="bar"><span style="width:${pct(hits,a.n)}"></span></div><p class="note">The vertical line marks the 95% goal.</p>`
+  };$('budgets').append(button)
+ }
+ $('budgets').children[1].click();
+ $('inputs').innerHTML=table(['Search','Unique ID','Any matching ID'],[['Previous pool',a.old,a.oldAny],['Claim plus passage search',a.mixed,a.mixedAny],['With original question',a.context,a.contextAny]]);
+ $('medicalStats').innerHTML=`<p>The earlier countercheck found ${a.previous10} of ${a.n} opposing papers in ten results. The new pool in insertion order found ${a.before10}. MedCPT compared complete segments and placed a linked paper in the first ten for ${a.med10} claims.</p>
+ <p>Across the entire combined pool, the selected segment matched the annotated text for ${a.overlap} of ${a.mixed} paper hits. For ${a.medOverlap10} of the ${a.med10} reranked hits, a top-ten segment also contained the annotated text or was fully inside it, with at least 60 normalized characters. This stricter check can miss partial overlaps.</p>`;
+ const f=x=>x.toLocaleString('en');
+ $('external').innerHTML=table(['Task','First ten','First 50'],[['Climate · refuting sentence','climate'],['Biomedicine · abstract','pubmed'],['Computer science · paragraph','qasper']].map(([label,key])=>{
+  const g=report[key].stats.all;return [label,f(g.top10)+' / '+f(g.n),f(g.top50)+' / '+f(g.n)]
+ }))
+}
+passageTest().catch(()=>{$('recall').textContent='Passage results unavailable. Please reload.'});

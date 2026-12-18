@@ -100,3 +100,17 @@ Apache License 2.0. See neural/APACHE-LICENSE.txt.
 ONNX Runtime Web 1.22.0, Microsoft Corporation, MIT.
 https://github.com/microsoft/onnxruntime/tree/v1.22.0
 See neural/ORT-LICENSE.txt and neural/ORT-NOTICES.txt.
+
+Passage index and previews
+The windows files are derived from the above OpenAlex and SciFact collections.
+open.bin contains normalized excerpts from records marked cc-by at the primary
+location by OpenAlex. Each title links to its original DOI for authorship,
+source and precise license terms. Text may be shortened, re-spaced and
+highlighted. See https://creativecommons.org/licenses/by/4.0/ and the
+original paper. Original rights remain with the authors or rights holders.
+The software license does not relicense third-party material.
+
+Optional MedCPT model downloaded separately on request
+https://huggingface.co/ncbi/MedCPT-Cross-Encoder
+https://huggingface.co/SigmaHealth/MedCPT-Cross-Encoder-onnx/tree/5a709d7ae171ec590f48649bd305945a742dd8cd
+No biomedical model weights are bundled. See PASSAGES.md for evaluation sources.

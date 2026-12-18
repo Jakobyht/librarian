@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passage search · Librarian</title><meta name="referrer" content="no-referrer">
+<link rel="icon" href="book.svg"><link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="passages.css">
+<script defer src="engine/segments.js"></script><script defer src="passage-page.js"></script></head>
+<body><main>
+<nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="evidence.html">See the retrieval tests ↗</a></nav>
+<p class="caps">105,183 papers · Local search</p>
+<h1>Search inside abstracts</h1>
+<p class="intro">Find the sentence that brings a paper into your results. Check the surrounding text before drawing conclusions.</p>
+<form id="search">
+<div class="query"><input type="search" aria-label="Claim or question" id="claim" placeholder="Enter a claim or question" maxlength="550" required><button id="submit" type="submit">Search</button></div>
+<details id="context"><summary>Add the original question</summary>
+<label for="question">What question led to this claim?</label>
+<input id="question" type="text" maxlength="550" placeholder="Optional context">
+<p>We alternate leads from the combined pool and passages matching this question. The number of candidates stays the same.</p></details>
+<details id="structure"><summary>Specify who, what changed and which outcome</summary>
+<p>Include only details you know. These terms receive extra weight. A word match cannot establish that the study used your design.</p>
+<div class="grid">
+<label>Population<input id="population" maxlength="100" placeholder="Who was studied?"></label>
+<label>Intervention or exposure<input id="intervention" maxlength="100" placeholder="What changed?"></label>
+<label>Comparison<input id="comparison" maxlength="100" placeholder="Compared with what?"></label>
+<label>Outcome<input id="outcome" maxlength="100" placeholder="What was measured?"></label>
+</div></details>
+<div class="settings"><label><input id="mixed" type="checkbox"> Include earlier research leads</label><label><input id="open" type="checkbox"> With text preview only</label></div>
+</form>
+<p id="cost">First use downloads about 37 MB. Including earlier leads adds about 34 MB. A preview is available for 30,455 records with a CC BY license reported by OpenAlex.</p>
+<div id="starters">Try <button>Sleep and memory</button> <button>Urban heat islands</button> <button>Solar energy storage</button></div>
+<p role="status" id="status"></p>
+<section id="results" hidden>
+<details id="details"><summary>How were these selected?</summary><p id="method"></p><p>We split abstracts at likely sentence boundaries and divide long sentences into segments of up to 64 words. Adjacent words and small spelling differences can change the results. Displayed excerpts use normalized spacing. Follow the source link to check exact wording and methods.</p></details>
+<details id="model"><summary>Compare complete passages with MedCPT</summary>
+<p>For biomedical questions only. Compare the claim with up to 12 complete preview segments. Remaining results keep their original relative order in a separate list. The model measures relevance. It cannot tell you whether the authors agree.</p>
+<p>The first run requests about 111 MB of public model files from Hugging Face. Your text stays here. You can also choose the <a href="https://huggingface.co/SigmaHealth/MedCPT-Cross-Encoder-onnx/tree/5a709d7ae171ec590f48649bd305945a742dd8cd" target="_blank" rel="noopener noreferrer">ONNX model and tokenizer</a> from your device.</p>
+<label>Optional local files <input id="weights" type="file" accept=".onnx,.json" multiple></label>
+<div class="tools"><button id="rerank">Run local comparison</button><button id="restore" hidden>Restore search order</button></div>
+<p id="modelStatus" role="status"></p></details>
+<div id="list"></div><button id="more" hidden>Show more papers</button>
+</section>
+<footer><a href="./">All searches</a><a href="review.html">Review the evidence</a><a href="engine/NOTICE.txt">Data and models</a></footer>
+</main></body></html>

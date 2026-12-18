@@ -228,6 +228,7 @@ $('questionOnly').onclick=()=>{
  $('q').value=q;
  academic(false)
 };
+$('passages').onclick=()=>{location.href='passages.html'+($('q').value.trim()?'#q='+encodeURIComponent($('q').value.trim()):'')};
 $('meaning').onclick=()=>academic('meaning');
 $('papers').onclick=()=>academic(false);
 $('countercheck').onclick=()=>academic(true);
