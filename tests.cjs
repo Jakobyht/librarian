@@ -319,3 +319,62 @@ test('separate passage-only recoveries from combined recoveries after truncation
  assert.equal(dropped.filter(r=>r.mixed).length,15);
  assert.equal(cases.filter(x=>x.stage==='found'&&byID.get(x.id).mixed).length,20)
 });
+const federation=require('./engine/federation.js'),fusion=require('./engine/fuse.js');
+const webAdapters=require('./engine/web-providers.cjs');
+test('a negative claim triggers a search for a positive result, no clinical labels are inferred',()=>{
+ const plan=federation.plan('Sleep does not improve memory.');
+ assert.equal(plan.web.length,5);assert.match(plan.against,/significant association/);
+ assert.equal(federation.requests(plan).filter(x=>x[1]==='challenge').length,2);
+ assert.throws(()=>federation.plan('???'));
+});
+test('IDs join web and academic results transitively without counting repeated routes as independent',()=>{
+ const x=federation.record('Sleep and memory','','https://doi.org/10.1111/example');
+ const y=federation.record('Learning','','https://pubmed.ncbi.nlm.nih.gov/159/');
+ const z=federation.record('Learning and sleep','memory','https://example.org',{pmid:159,doi:'10.1111/EXAMPLE'});
+ const lists=[x,y,z].map((r,i)=>({provider:['Brave','Perplexity','OpenAlex'][i],route:'topic',rows:[r]}));
+ const [hit,...others]=fusion.rank('sleep memory',lists);
+ assert.equal(others.length,0);assert.equal(hit.routes.length,3);assert.equal(hit.keys.length,2);
+ assert.equal(fusion.rank('sleep memory',[...lists,{...lists[0],route:'challenge'}])[0].score,hit.score);
+ assert.equal(federation.record('unsafe','','javascript:alert(0)'),undefined);
+});
+test('without verified free quotas neither provider makes any network requests',async()=>{
+ let calls=0;
+ const client=webAdapters.create({BRAVE_SEARCH_API_KEY:'fixture',PERPLEXITY_API_KEY:'fixture',BRAVE_FREE_REQUESTS:20},async()=>calls++);
+ const rows=await client.run('sleep memory',['Brave','Perplexity']);
+ assert.equal(calls,0);assert.equal(rows.length,2);assert(rows.every(r=>r.error));
+});
+test('mock web providers use five-query Perplexity batching and two Brave routes, with persistent caps',async()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'federation-'));
+ try{
+ const env={BRAVE_SEARCH_API_KEY:'fixture',PERPLEXITY_API_KEY:'fixture',BRAVE_FREE_REQUESTS:2,PERPLEXITY_FREE_REQUESTS:1,LIBRARIAN_FREE_ONLY:new Date().toISOString().slice(0,7)};
+ const calls=[];
+ const fixture=async(url,args)=>{
+  calls.push([url,JSON.parse(args.body)]);
+  return {ok:true,json:async()=>url.includes('brave.com')?{web:{results:[{title:'Sleep',url:'https://example.org/1',description:'<b>Sleep</b>'}]}}:{results:[{title:'Study',snippet:'A study',url:'https://example.org/2'}]}}
+ };
+ const client=webAdapters.create(env,fixture,folder);
+ const groups=await client.run('Sleep improves memory in older adults',['Brave','Perplexity']);
+ assert.deepEqual(groups.map(r=>r.route),['topic','challenge','multi']);
+ assert.equal(groups[0].rows[0].text,'Sleep');assert.equal(groups[2].rows[0].text,'A study');
+ assert.equal(calls[2][1].query.length,5);assert.equal(calls[2][1].search_type,'fast');
+ assert(!JSON.stringify(groups).includes('fixture'));
+ const another=webAdapters.create(env,fixture,folder);
+ await another.run('sleep and memory',['Brave','Perplexity']);assert.equal(calls.length,3);
+ }finally{fs.rmSync(folder,{recursive:true})}
+});
+test('federated report enforces cohort membership, first 50 hits and provider availability',()=>{
+ const d=require('./benchmark/federation/results.json');
+ assert.deepEqual(Object.keys(d.providers).sort(),['Crossref','Local','OpenAlex','PubMed']);
+ assert.equal(new Set(d.cases.map(c=>c.id)).size,74);
+ for(const [name,n] of [['HealthVer',34],['EvidenceInference',40]]){
+  const cases=d.cases.filter(c=>c.id.startsWith(name[0]));
+  assert.equal(cases.length,n);assert.equal(d[name].required,Math.ceil(n*.95));
+  for(const [key,s] of Object.entries(d[name].results)){
+   assert.equal(s.fifty,cases.filter(r=>r.rank[key]>0&&r.rank[key]<=50).length);
+   assert.equal(s.ten,cases.filter(r=>r.rank[key]>0&&r.rank[key]<=10).length);
+   assert.equal(s.any,cases.filter(r=>r.rank[key]>0).length)
+  }
+  assert(cases.every(c=>c.rank.academic<=c.pool&&c.unavailable.length===0))
+ }
+});

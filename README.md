@@ -4,6 +4,12 @@
 
 Librarian is a browser-based search tool for people who want to read and judge the sources themselves. It queries OpenAlex, Crossref, GOV.UK and data.europa.eu. A result links directly to the original and shows available text, matching terms, source confidence and limitations. Use **Inspect source** to record your own assessment.
 
+## Search across sources
+
+[Try federated search](https://librarian.opal-bear-1824.chatgpt.site/federated) · [Architecture, provider setup and reproduction](FEDERATION.md) · [Results and individual ranks](https://librarian.opal-bear-1824.chatgpt.site/evidence)
+
+Compare PubMed, Crossref, OpenAlex and local results, including queries for contrary findings. The local companion can add Brave and Perplexity with explicitly allocated free requests. Neither web provider was available for our live test. The academic combination found 2 of 34 known opposing HealthVer targets and 19 of 40 reversed trial targets in the first 50. These scores fall short of 95%.
+
 ## Search 105,183 academic records
 
 [Scientific benchmark](https://librarian.opal-bear-1824.chatgpt.site/evidence) · [Blind ranking review](https://librarian.opal-bear-1824.chatgpt.site/review) · [Method, limits and reproduction](RESEARCH.md)

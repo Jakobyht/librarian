@@ -49,3 +49,5 @@ input[type=file]{max-width:100%;margin:12px 0}
 .bar span{display:block;height:100%;background:#116047;border-radius:8px;transition:width .2s ease-out}
 .bar:after{position:absolute;content:"";left:95%;top:-4px;bottom:-4px;border-left:2px solid #954b33}
 #recall{margin-bottom:20px}
+#federation tbody tr:nth-child(3){background:transparent}#federation tbody tr:last-child{background:#e8f5ee}#fedCase{margin-top:8px}#cohorts{display:flex;flex-wrap:wrap;gap:7px}
+#federation h2{margin-top:30px}

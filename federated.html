@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search across sources · Librarian</title><meta name="referrer" content="no-referrer">
+<link rel="icon" href="book.svg"><link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="passages.css"><link rel="stylesheet" href="federated.css">
+<script defer src="engine/segments.js"></script><script defer src="engine/federation.js"></script><script defer src="federated.js"></script></head>
+<body><main>
+<nav><a id="home" href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a id="report" href="evidence.html#federation">See the retrieval tests ↗</a></nav>
+<p class="caps">Federated search</p><h1>What could challenge this claim?</h1>
+<p class="intro">Search across collections, then inspect the papers yourself. A contrary search term can surface a lead. Only reading the study can tell you what it found.</p>
+<form id="search">
+<div class="query"><input id="claim" type="search" aria-label="Scientific claim or question" required maxlength="440" placeholder="Enter a claim or question"><button id="submit" type="submit">Search</button></div>
+<div class="settings"><label><input id="expand" type="checkbox" checked> Look for contrary findings</label><label><input id="local" type="checkbox" checked> Include local papers</label></div>
+<details id="settings"><summary>Choose sources and inspect queries</summary>
+<fieldset id="sources"><legend>Academic search</legend>
+<label><input type="checkbox" checked value="PubMed"> PubMed</label>
+<label><input type="checkbox" checked value="OpenAlex"> OpenAlex</label>
+<label><input type="checkbox" checked value="Crossref"> Crossref</label></fieldset>
+<fieldset id="web"><legend>Web search</legend>
+<label><input disabled type="checkbox" value="Brave"> Brave <span id="Brave">· unavailable</span></label>
+<label><input disabled type="checkbox" value="Perplexity"> Perplexity <span id="Perplexity">· unavailable</span></label></fieldset>
+<p id="access">Automatic web search needs the <a href="https://github.com/Jakobyht/librarian/blob/main/FEDERATION.md#local-web-access" target="_blank" rel="noopener noreferrer">local companion</a> and confirmed free credits. No API keys are collected here.</p>
+<div id="preview"></div></details>
+<p id="privacy">Search sends terms to the selected services. Leave out personal details. Local search downloads about 25 MB on first use. <a id="private" href="passages.html">Search privately on this device</a></p>
+</form>
+<p id="status" role="status">Try “Sleep improves memory in older adults”.</p><div id="counts"></div>
+<section id="results" hidden>
+<div class="tools"><button id="all" aria-pressed="true">All candidates</button><button id="against" aria-pressed="false">Contrary search only</button></div>
+<p class="note" id="basis"></p><div id="list"></div><button id="more">Show more papers</button>
+</section>
+<footer><a id="review" href="review.html">Review the evidence</a><a href="https://github.com/Jakobyht/librarian/blob/main/FEDERATION.md">How it works</a></footer>
+</main></body></html>

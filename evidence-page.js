@@ -135,3 +135,29 @@ async function passageTest(){
  }))
 }
 passageTest().catch(()=>{$('recall').textContent='Passage results unavailable. Please reload.'});
+
+async function federatedTest(){
+ const d=await fetch('benchmark/federation/results.json',{credentials:'omit'}).then(r=>r.json());
+ const metric=(s,label)=>'<div><strong>'+pct(s.results.academic.fifty,s.n)+'</strong><span>'+label+' · '+s.results.academic.fifty+' / '+s.n+'</span></div>';
+ $('fedSummary').innerHTML='<div class="summary">'+metric(d.HealthVer,'HealthVer')+metric(d.EvidenceInference,'Reversed trials')+'<div><strong>95%</strong><span>Goal for each set</span></div></div>';
+ $('fedProviders').textContent=Object.entries(d.providers).map(([k,r])=>k+' · '+r.lists+' lists, '+r.failed+' unavailable, '+r.empty+' empty').join('. ')+'.';
+ function activate(real){
+  const s=real?d.HealthVer:d.EvidenceInference;
+  $('real').setAttribute('aria-pressed',String(real));$('inverse').setAttribute('aria-pressed',String(!real));
+  $('fedMethod').textContent=real?'34 unused HealthVer claims from 34 topics. Each had a uniquely linkable paper. All reuse evidence from previous splits.':'40 different held-out trials. We reversed the reported direction of a comparison to construct a false claim for each trial. The wording can closely resemble the source.';
+  $('fedTable').innerHTML=table(['Search','Top 10','Top 50','Any rank'],[['Local','Local papers'],['OpenAlex','OpenAlex'],['Crossref','Crossref'],['PubMed','PubMed'],['CrossrefBoth','Crossref + contrary'],['PubMedBoth','PubMed + contrary'],['topic','Combined topics'],['lexical','With contrary queries, no embedding'],['academic','With contrary queries and embedding']].map(([key,title])=>{
+   const r=s.results[key];return [title,r.ten,r.fifty+' / '+s.n,r.any]
+  }));
+  const r=s.results.academic;
+  $('fedPaired').textContent=(s.n-r.any)+' targets never appeared in the candidate lists. '+(r.any-r.fifty)+' fell below rank 50. Adding contrary queries gained '+s.challenge.gained+' and lost '+s.challenge.lost+' hits. Adding local embedding scores gained '+s.semantic.gained+' and lost '+s.semantic.lost+'. The 95% target requires '+s.required+' hits. The descriptive 95% Wilson interval for the combined hit rate is '+pct(r.interval[0])+' to '+pct(r.interval[1])+'.';
+  const cases=d.cases.filter(c=>c.id.startsWith(real?'H':'E'));
+  $('fedCase').replaceChildren(...cases.map(c=>new Option(c.id,c.id)));
+  $('fedCase').onchange=()=>{
+   const c=cases.find(x=>x.id===$('fedCase').value);
+   $('fedTrace').textContent=c.pool+' candidates before the cutoff. '+[['Topic only','topic'],['With contrary queries','academic'],['Without embedding','lexical']].map(([label,key])=>label+' · '+(c.rank[key]?'rank '+c.rank[key]:'target absent')).join('. ')+'.'
+  };
+  $('fedCase').onchange()
+ }
+ $('real').onclick=()=>activate(true);$('inverse').onclick=()=>activate(false);activate(true)
+}
+federatedTest().catch(()=>{$('fedSummary').textContent='Federated results unavailable. Please reload.'});

@@ -228,6 +228,7 @@ $('questionOnly').onclick=()=>{
  $('q').value=q;
  academic(false)
 };
+$('federated').onclick=()=>{location.href='federated.html'+($('q').value.trim()?'#q='+encodeURIComponent($('q').value.trim()):'')};
 $('passages').onclick=()=>{location.href='passages.html'+($('q').value.trim()?'#q='+encodeURIComponent($('q').value.trim()):'')};
 $('meaning').onclick=()=>academic('meaning');
 $('papers').onclick=()=>academic(false);

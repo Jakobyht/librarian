@@ -1,0 +1,22 @@
+h1{max-width:22ch}
+.settings,fieldset,.tools,#counts,footer{display:flex;flex-wrap:wrap;gap:12px}
+.settings{margin-top:16px}
+input[type=checkbox]{accent-color:#105c45}
+#settings{padding:10px 0;border-block:1px solid #dce6e0}
+#settings summary{font-weight:550;cursor:pointer}
+fieldset{border:0;padding:0;margin:16px 0}
+legend{font-weight:600;color:#254639;margin-bottom:5px}
+#web span,#privacy,#access,#preview,.note,#counts{font-size:14px;color:#516960}
+#preview{max-height:300px;overflow:auto;overflow-wrap:anywhere}
+#preview p{margin:5px 0}
+#status{font-weight:600;margin-bottom:10px;overflow-wrap:anywhere}
+#counts{gap:7px;margin-bottom:16px}
+#counts span{padding:4px 10px;background:#eff6f2;border-radius:6px}
+#counts .warn,.warn{color:#874018;background:#fff3dd}
+button[aria-pressed=true]{background:#105c45;color:white}
+article .note,article summary{font-size:14px}
+article .meta{font-weight:500;font-size:14px}
+article p{margin:8px 0}
+footer{justify-content:space-between}
+#claim{font-size:16px}
+@media(max-width:550px){.query input{padding:6px 0}.tools button{padding:7px 11px;font-size:14px}nav{gap:8px}fieldset{gap:8px}}

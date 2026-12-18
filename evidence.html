@@ -5,11 +5,32 @@
 <script defer src="evidence-page.js"></script></head>
 <body><main>
 <nav><a href="./"><img src="book.svg" width="32" height="32" alt="">Librarian</a><a href="review.html">Run a blind ranking review ↗</a></nav>
-<p class="kicker">Scientific benchmark · Passage search</p>
+<p class="kicker">Scientific benchmark · Federated search</p>
 <h1>Did we find a paper that challenges the claim?</h1>
+<div id="federation">
+<p class="intro">We searched PubMed, Crossref, OpenAlex and the local library. We counted a hit when one of the first 50 candidates matched a known opposing paper by DOI, PMID or PMCID.</p>
+<div id="fedSummary" aria-live="polite">Loading the two independent tests…</div>
+<p><strong>Brave and Perplexity were unavailable.</strong> Neither had a verified free API allocation. This run measures academic search only. It cannot tell us how much web search would add.</p>
+<a href="federated.html">Search across sources ↗</a>
+<h2>Which searches found the paper?</h2>
+<p>Choose a set to compare the same claims under each method. The last column counts matches before the 50-paper cutoff.</p>
+<div id="cohorts"><button id="real">HealthVer</button> <button id="inverse">Reversed trial results</button></div>
+<p id="fedMethod"></p><div class="table" id="fedTable"></div>
+<p id="fedPaired"></p>
+<details><summary>Where did the missing HealthVer papers go?</summary>
+<p>Only 3 of 34 targets appeared anywhere in the combined lists. We checked the source collection directly after the main test. Searching its passages found 9 targets in 50 with the claim and 14 with the original question.</p>
+<p>Returning 5,000 candidates with the original question found 33 of 34. That uses more information, a collection known to hold the papers and 100 times the result budget. It does not meet the original goal.</p></details>
+<details><summary>Inspect a claim by ID</summary><label for="fedCase">Reference case</label><select id="fedCase"></select><p id="fedTrace"></p></details>
+<details><summary>How to interpret this benchmark</summary>
+<p>We froze the method before searching. A refuting paper may appear for either a neutral or a contrary query. Query direction alone cannot establish what the authors concluded. The score measures finding at least one known target. It does not measure source quality or the fraction of all relevant papers retrieved.</p>
+<p>The local search uses the public 105,183 records. The engine merges source identifiers, counts each provider only once per paper, then uses term overlap and a local embedding to rank the candidates. The topic-only run omits two extra searches. Comparing the two tests the combined effect of extra requests and contrary wording.</p>
+<p id="fedProviders"></p>
+<p><a href="https://github.com/Jakobyht/librarian/blob/main/FEDERATION.md">Protocol and reproduction</a> · <a href="benchmark/federation/results.json">Per-claim ranks</a> · <a href="https://aclanthology.org/2021.findings-emnlp.297/">HealthVer</a> · <a href="https://github.com/jayded/evidence-inference">Evidence Inference</a></p>
+</details></div>
+<section><p class="kicker">Previous study · Passage search</p><h2>Did passage search improve recall?</h2>
 <p class="intro">We tested 128 previously unused HealthVer claims. Each search got the same number of candidate papers as before, between 40 and 56. Our goal was a hit for 95% of claims.</p>
 <div id="recall" aria-live="polite">Loading the matched comparison…</div>
-<a href="passages.html">Search inside abstracts ↗</a>
+<a href="passages.html">Search inside abstracts ↗</a></section>
 <section id="losses"><h2>Why did the old pool find only 21 of 103?</h2>
 <p>We replayed every miss on the earlier development set. The first three rows describe different points where the keyword search lost a paper. The vector scan did not rescue these cases.</p>
 <div class="table" id="failureTable"></div>
