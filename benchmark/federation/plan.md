@@ -1,0 +1,7 @@
+# Frozen federated retrieval test
+
+Primary outcome is a hit within at most 50 distinct ranked candidates per claim. A hit requires an exact DOI, PMID or PMCID shared with a reference target. Report top ten separately. Keep every claim including outages. No supplying identifiers, original questions, annotations or document titles to retrieval. Never adapt the ranking on these judgments. Report a larger unranked union only as a diagnostic.
+
+* HealthVer contains 34 previously unused normalized refuting claims, one per eligible topic. The full annotated passage (at least 60 normalized characters) must map uniquely into the TREC-COVID corpus and have a standard identifier. Exclude prior claim splits, model fit and the last passage experiment. Earlier annotations cover all these passages, so this is not a new-topic test.
+* Evidence Inference contains 40 distinct test papers with consistent directional annotations. Invert the direction for one short intervention, comparator and outcome per paper to construct a challenging claim. These are synthetic reversals with known target papers. Keep both cohorts separate.
+* Freeze the 74 queries and resolved reference links independently. Only the evaluator can read links. Prior methods used a different corpus and pool. No direct comparison of rates across experiments. Report provider-only results, topic-only fusion, challenge expansion, the effect of local semantic reranking, and gains and losses. Web arms require explicit free balances. Suppress unavailable arms. No guesses, substitute results or automatic spending.
